@@ -131,7 +131,9 @@ def main() -> None:
     learn = commands.add_parser("train-scorer", help="train and measure, no database needed")
     learn.add_argument("pairs", type=Path, help="output folder of collect-pairs")
     learn.add_argument("embeddings", type=Path, nargs="+", help="files made by embed-images")
-    learn.add_argument("--train-on", choices=["degraded", "longevity"], default="degraded")
+    learn.add_argument(
+        "--train-on", choices=["degraded", "longevity", "verdict"], default="degraded"
+    )
     learn.add_argument(
         "--split", choices=["val", "test"], default="val", help="test only for final numbers"
     )

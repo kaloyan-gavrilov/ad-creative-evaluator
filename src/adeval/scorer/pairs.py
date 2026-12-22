@@ -12,6 +12,8 @@ degraded   a placebo is better than the damaged version of the same ad
 control    original and placebo of one ad. Equally good, so a good scorer has no preference
 longevity  two ads of one campaign, the one that ran much longer counts as better. A stopped
            ad is not proof of a bad ad: the offer or the budget may have ended.
+verdict    a real ad the author marked as worth imitating against one marked as not. The only
+           source where a person judged real ads, but the two show different brands and offers.
 """
 
 import hashlib
@@ -32,7 +34,7 @@ from adeval.degrade.trace_check import noise_features
 from adeval.embeddings import file_hash
 from adeval.splits import same_pictures, split_fingerprint
 
-PairSource = Literal["degraded", "control", "longevity"]
+PairSource = Literal["degraded", "control", "longevity", "verdict"]
 Matrix = NDArray[np.float64]
 
 # The longer ad must have run at least this many times as long, and this many days longer.
@@ -162,6 +164,30 @@ def longevity_pairs(conn: psycopg.Connection) -> list[Pair]:
     ]
 
 
+def verdict_pairs(conn: psycopg.Connection) -> list[Pair]:
+    """Good and bad ads of the same market segment and split. Every image is used at most once.
+
+    `brand_id` is the brand of the good ad.
+    """
+    groups: dict[tuple[str, str, str], list[tuple[str, str]]] = defaultdict(list)
+    for sha256, verdict, brand, split, segment in conn.execute(
+        """SELECT DISTINCT ON (image_sha256) image_sha256, verdict, brand_id, split, segment
+           FROM human_verdicts JOIN ads USING (ad_id) JOIN advertisers USING (page_id)
+                JOIN brands USING (brand_id)
+           WHERE verdict IN ('good', 'bad') AND image_sha256 IS NOT NULL
+           ORDER BY image_sha256, ad_id"""
+    ):
+        # Rows come in the order of a hash, so pairing them in this order is a random draw.
+        groups[split, segment, verdict].append((sha256, brand))
+    pairs = []
+    for (split, segment, verdict), good_ads in groups.items():
+        if verdict == "good":
+            bad_ads = groups.get((split, segment, "bad"), [])
+            for (good, brand), (bad, _) in zip(good_ads, bad_ads, strict=False):
+                pairs.append(Pair("verdict", segment, good, bad, brand, split, "author"))
+    return pairs
+
+
 def degraded_pairs(conn: psycopg.Connection, folder: Path) -> tuple[list[Pair], dict[str, Path]]:
     """Degraded and control pairs, and the file of every image.
 
@@ -205,7 +231,7 @@ def collect_pairs(
     conn: psycopg.Connection, image_dir: Path, degraded: Path | None = None
 ) -> PairSet:
     """`image_dir` holds the real ads, `degraded` is the output folder of `adeval degrade`."""
-    pairs = longevity_pairs(conn)
+    pairs = longevity_pairs(conn) + verdict_pairs(conn)
     used = {sha256 for pair in pairs for sha256 in (pair.better, pair.worse)}
     files = {
         sha256: image_dir / name

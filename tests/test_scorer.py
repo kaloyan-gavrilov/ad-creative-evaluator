@@ -228,6 +228,10 @@ def test_collected_pairs_use_the_split_of_the_database(
     row = Triple("10", "old brand", "train", "clutter", 0.5, "10.jpg", "11.jpg", "12.jpg")
     (images / MANIFEST).write_text(json.dumps(vars(row)) + "\n")
 
+    for ad_id, verdict in (("10", "good"), ("11", "skip"), ("12", "bad")):
+        conn.execute("INSERT INTO human_verdicts VALUES (%s, 'author', %s)", (ad_id, verdict))
+    conn.execute("UPDATE ads SET segment = 'smb'")
+
     data = collect_pairs(conn, images, images)
     assert {(p.brand_id, p.split) for p in data.pairs} == {("1", "test")}
     assert sorted((p.source, p.kind, p.contributor) for p in data.pairs) == [
@@ -235,5 +239,6 @@ def test_collected_pairs_use_the_split_of_the_database(
         ("degraded", "clutter", "author"),
         ("longevity", "still_running", "author"),
         ("longevity", "still_running", "cofounder"),
+        ("verdict", "smb", "author"),
     ]
     assert data.noise.keys() == {h for p in data.pairs for h in (p.better, p.worse)}
