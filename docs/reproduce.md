@@ -41,6 +41,9 @@ The first command needs only the images, so it can run on another machine (Mac G
 downloads the weights of `google/siglip2-base-patch16-naflex` once (about 1.5 GB). The second
 needs the database after `scan-images`.
 
+Repeat the command with another image folder and the same output file to add those images. Images
+that are already in the file are skipped, so an interrupted run also continues where it stopped.
+
 The same command embeds generated images, subfolders included. Those are not ads in the database,
 so read their vectors from the file with `Embeddings.load(path).of_files(paths)`.
 

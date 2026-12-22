@@ -47,7 +47,9 @@ def main() -> None:
     rate.add_argument("answers", type=Path)
     embed = commands.add_parser("embed-images", help="embed a folder of images, no database needed")
     embed.add_argument("image_dir", type=Path)
-    embed.add_argument("output", type=Path, help="file to write, for example data/embeddings.npz")
+    embed.add_argument(
+        "output", type=Path, help="file to create or extend, for example data/embeddings.npz"
+    )
     load = commands.add_parser("load-embeddings", help="store embedded images in the database")
     load.add_argument("embeddings", type=Path)
     args = parser.parse_args()
@@ -61,7 +63,7 @@ def main() -> None:
         for path in unreadable:
             print("unreadable", path.name)
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        embed_images(Encoder.load(), images).save(args.output)
+        embed_images(Encoder.load(), images, args.output)
         return
 
     with connect() as conn:

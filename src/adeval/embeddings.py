@@ -18,8 +18,10 @@ import psycopg
 from numpy.typing import NDArray
 from PIL import Image
 
-IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
+IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif"}
 BATCH_SIZE = 8
+# The file is saved this often, so an interrupted run loses at most a few minutes.
+SAVE_EVERY = 800
 
 
 class ImageEncoder(Protocol):
@@ -47,8 +49,11 @@ class Embeddings:
         return self.vectors[[rows[file_hash(path)] for path in paths]]
 
     def save(self, path: Path) -> None:
-        with path.open("wb") as file:
+        """Write a temporary file first, so a crash never damages the vectors already there."""
+        temporary = path.with_name(path.name + ".tmp")
+        with temporary.open("wb") as file:
             np.savez(file, model=self.model, hashes=np.array(self.hashes), vectors=self.vectors)
+        temporary.replace(path)
 
     @classmethod
     def load(cls, path: Path) -> "Embeddings":
@@ -88,26 +93,42 @@ def open_rgb(path: Path) -> Image.Image:
         return image.convert("RGB")
 
 
-def embed_images(encoder: ImageEncoder, images: dict[str, Path]) -> Embeddings:
-    if not images:
+def embed_images(encoder: ImageEncoder, images: dict[str, Path], output: Path) -> Embeddings:
+    """Embed the images that `output` does not have yet and add them to it.
+
+    Running it again continues an interrupted run, and another folder extends the same file.
+    """
+    result = Embeddings.load(output) if output.exists() else None
+    if result is not None and result.model != encoder.name:
+        raise ValueError(f"{output} holds vectors of {result.model}, not {encoder.name}")
+    known = set(result.hashes) if result else set()
+    todo = [(sha256, path) for sha256, path in images.items() if sha256 not in known]
+    print(f"{len(images) - len(todo)} images already embedded, {len(todo)} to do", flush=True)
+    for start in range(0, len(todo), SAVE_EVERY):
+        part = todo[start : start + SAVE_EVERY]
+        hashes = [sha256 for sha256, _ in part]
+        batches = [
+            encoder.encode([open_rgb(path) for _, path in part[i : i + BATCH_SIZE]])
+            for i in range(0, len(part), BATCH_SIZE)
+        ]
+        if result is not None:
+            hashes = result.hashes + hashes
+            batches.insert(0, result.vectors)
+        result = Embeddings(encoder.name, hashes, np.concatenate(batches))
+        result.save(output)
+        print(f"{start + len(part)} of {len(todo)} images", flush=True)
+    if result is None:
         raise ValueError("no readable images")
-    paths = list(images.values())
-    batches = []
-    for start in range(0, len(paths), BATCH_SIZE):
-        batches.append(encoder.encode([open_rgb(p) for p in paths[start : start + BATCH_SIZE]]))
-        done = min(start + BATCH_SIZE, len(paths))
-        if done % (50 * BATCH_SIZE) == 0 or done == len(paths):
-            print(f"{done} of {len(paths)} images", flush=True)
-    return Embeddings(encoder.name, list(images), np.concatenate(batches))
+    return result
 
 
 def store_embeddings(conn: psycopg.Connection, embeddings: Embeddings) -> int:
-    """Replace this model's vectors. Returns how many ads have one now."""
+    """Add or update vectors, so several files can be loaded. Returns how many ads got one."""
     with conn.transaction(), conn.cursor() as cur:
-        cur.execute("DELETE FROM image_embeddings WHERE model = %s", (embeddings.model,))
         cur.executemany(
             """INSERT INTO image_embeddings
-               SELECT ad_id, %s, %s::vector FROM ads WHERE image_sha256 = %s""",
+               SELECT ad_id, %s, %s::vector FROM ads WHERE image_sha256 = %s
+               ON CONFLICT (ad_id, model) DO UPDATE SET embedding = EXCLUDED.embedding""",
             [
                 (embeddings.model, json.dumps(vector.tolist()), sha256)
                 for sha256, vector in zip(embeddings.hashes, embeddings.vectors, strict=True)
