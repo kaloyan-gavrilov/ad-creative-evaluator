@@ -116,6 +116,30 @@ uv run adeval judge-page data/pairs data/judge.html
 uv run adeval score-judge data/pairs data/degraded-pair-answers.json
 ```
 
+## Train the scorer
+
+On the machine with the database and the images, after the steps above and `degrade`:
+
+```sh
+uv run adeval embed-images data/pairs data/pair-embeddings.npz
+uv run adeval collect-pairs "$RAW/images" data/scorer-pairs --degraded data/pairs
+```
+
+`collect-pairs` writes a folder that needs neither database nor images. Copy it to Google Drive
+together with the embedding files and open [notebooks/train_scorer.ipynb](../notebooks/train_scorer.ipynb)
+in Colab, or train on the same machine:
+
+```sh
+uv run adeval train-scorer data/scorer-pairs data/embeddings.npz data/pair-embeddings.npz \
+    --save data/scorer-degraded.npz
+```
+
+Training takes seconds to minutes and needs no GPU. Each run adds a row to
+`experiments/runs.jsonl`. How the numbers are measured is described in [scorer.md](scorer.md).
+
+The co-founder's ads are left out unless `--include-cofounder` is given, for `degrade` and for
+`train-scorer`.
+
 ## Run the tests
 
 ```sh
