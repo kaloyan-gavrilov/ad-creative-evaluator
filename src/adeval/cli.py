@@ -18,6 +18,7 @@ from adeval.embeddings import (
     ads_without_embedding,
     embed_images,
     find_images,
+    merge_embeddings,
     store_embeddings,
 )
 from adeval.grouping import METHODS, assign_campaigns
@@ -30,8 +31,48 @@ from adeval.pair_sample import (
     save_sample,
     score,
 )
-from adeval.runs import log_run
+from adeval.runs import RUNS_FILE, log_run
+from adeval.scorer.experiment import as_metrics, compare, leads
+from adeval.scorer.pairs import MIN_EXTRA_DAYS, MIN_RUN_RATIO, PairSet, collect_pairs
 from adeval.splits import assign_splits, load_brand_pages, split_fingerprint
+
+
+def train_scorer(args: argparse.Namespace) -> None:
+    data = PairSet.load(args.pairs)
+    if not args.include_cofounder:
+        data = data.without_cofounder()
+    embeddings = merge_embeddings([Embeddings.load(path) for path in args.embeddings])
+    results = compare(data, embeddings, args.train_on, args.split)
+    found_leads = leads(data, results, args.split)
+    for name, result in results.items():
+        print(f"\n{name}: trained on {result.train_pairs} {args.train_on} pairs")
+        for group, value in result.accuracies.items():
+            print(
+                f"  {group:<32} {value.value:.2f} [{value.low:.2f}, {value.high:.2f}]"
+                f"  {value.pairs} pairs, {value.brands} brands, {value.per_brand:.2f} per brand"
+            )
+        if result.control_gap is not None:
+            print(f"  gap between equally good versions: {result.control_gap:.2f} of a damage gap")
+    print("\nscorer minus noise, same pairs")
+    for source, (mean, low, high) in found_leads.items():
+        print(f"  {source:<32} {mean:+.2f} [{low:+.2f}, {high:+.2f}]")
+    if args.save:
+        results["scorer"].scorer.save(args.save)
+    log_run(
+        "train-scorer",
+        {
+            "pairs": data.fingerprint(),
+            "embeddings": embeddings.model,
+            "train_on": args.train_on,
+            "measured_on": args.split,
+            "cofounder": args.include_cofounder,
+            "min_run_ratio": MIN_RUN_RATIO,
+            "min_extra_days": MIN_EXTRA_DAYS,
+        },
+        as_metrics(results, found_leads),
+        data.split_fingerprint,
+        args.log,
+    )
 
 
 def main() -> None:
@@ -73,6 +114,7 @@ def main() -> None:
     damage.add_argument("image_dir", type=Path)
     damage.add_argument("output", type=Path)
     damage.add_argument("--limit", type=int, help="use only a random sample of this many ads")
+    damage.add_argument("--include-cofounder", action="store_true", help="use the co-founder's ads")
     damage.add_argument("--workers", type=int, default=4)
     traces = commands.add_parser("check-traces", help="measure how much noise alone reveals")
     traces.add_argument("folder", type=Path, help="output folder of degrade")
@@ -82,6 +124,20 @@ def main() -> None:
     judged = commands.add_parser("score-judge", help="compare the judge's answers with the labels")
     judged.add_argument("folder", type=Path, help="output folder of degrade")
     judged.add_argument("answers", type=Path)
+    collect = commands.add_parser("collect-pairs", help="put all scorer pairs in one folder")
+    collect.add_argument("image_dir", type=Path, help="image folder of the Meta corpus")
+    collect.add_argument("output", type=Path)
+    collect.add_argument("--degraded", type=Path, help="output folder of degrade")
+    learn = commands.add_parser("train-scorer", help="train and measure, no database needed")
+    learn.add_argument("pairs", type=Path, help="output folder of collect-pairs")
+    learn.add_argument("embeddings", type=Path, nargs="+", help="files made by embed-images")
+    learn.add_argument("--train-on", choices=["degraded", "longevity"], default="degraded")
+    learn.add_argument(
+        "--split", choices=["val", "test"], default="val", help="test only for final numbers"
+    )
+    learn.add_argument("--include-cofounder", action="store_true", help="use the co-founder's ads")
+    learn.add_argument("--save", type=Path, help="file for the trained weights")
+    learn.add_argument("--log", type=Path, default=RUNS_FILE, help="experiment log to append to")
     args = parser.parse_args()
 
     if args.command == "pull-foreplay":
@@ -100,6 +156,10 @@ def main() -> None:
             print("unreadable", path.name)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         embed_images(Encoder.load(), images, args.output)
+        return
+
+    if args.command == "train-scorer":
+        train_scorer(args)
         return
 
     with connect() as conn:
@@ -164,7 +224,7 @@ def main() -> None:
                     f"recall {result.recall:.2f} [{low.recall:.2f}, {high.recall:.2f}]"
                 )
         elif args.command == "degrade":
-            sources = load_sources(conn, args.limit)
+            sources = load_sources(conn, args.limit, args.include_cofounder)
             triples = degrade_all(sources, args.image_dir, args.output, args.workers)
             print(f"{len(sources)} ads, {len(triples)} pairs")
             for (kind, side), pairs in sorted(Counter((t.kind, t.split) for t in triples).items()):
@@ -179,6 +239,13 @@ def main() -> None:
                 {f"{kind}/{name}": v for kind, row in metrics.items() for name, v in row.items()},
                 split_fingerprint(conn),
             )
+        elif args.command == "collect-pairs":
+            data = collect_pairs(conn, args.image_dir, args.degraded)
+            data.save(args.output)
+            for group, count in sorted(
+                Counter((p.source, p.split, p.contributor) for p in data.pairs).items()
+            ):
+                print(*group, count)
         elif args.command == "judge-page":
             args.output.write_text(build_judge_page(args.folder), "utf-8")
         elif args.command == "score-judge":
