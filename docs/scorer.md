@@ -65,3 +65,10 @@ What this does and does not show:
   validation and test brands, finished layouts come first and bare photos or plain text last.
   That may be a bias against simple ads, which strong brands use on purpose. The `verdict` pairs
   test this on the full corpus.
+
+**Image detail.** The numbers above use embeddings at 256 patches. At 1,024 patches, the setting
+used for the corpus, the trial gives 0.99 [0.98, 1.00] on damaged pairs, 0.90 [0.85, 0.94] on
+unseen kinds and a control preference of 0.84 with a gap of 0.21. So more detail brought no clear
+gain here. This cannot settle the choice, because a 420 px thumbnail has little detail to add.
+Until the full images are tested, pairs are embedded at 1,024 patches like the real ads, because
+one scorer cannot read both.
