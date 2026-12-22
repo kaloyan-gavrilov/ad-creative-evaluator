@@ -14,3 +14,4 @@ read the code and can explain it without help; until then it stays "pending".
 | 2026-12-22 | Claude (Opus 5.6) | Wrote the experiment log | src/adeval/runs.py | pending |
 | 2026-12-22 | Claude (Opus 5.6) | Chose the Foreplay brand list, wrote and ran the Foreplay pull, wrote its tests and data notes | src/adeval/corpus/foreplay.py, config/foreplay_brands.json, docs/data-sources.md | pending |
 | 2026-12-22 | Claude (Opus 5.6) | Wrote the Foreplay database import, the perceptual image hash and the cross-source brand merging, and reviewed the brand page list | migrations/0003_foreplay.sql, src/adeval/corpus/foreplay_import.py, images.py, src/adeval/splits.py, links.py, config/brand_pages.json | pending |
+| 2026-12-22 | Claude (Opus 5.6) | Chose the image encoder and its resolution, wrote the embedding step and its tests | src/adeval/encoder.py, embeddings.py | pending |

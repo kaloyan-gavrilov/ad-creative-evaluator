@@ -19,6 +19,12 @@ dev = ["mypy>=1.13", "pytest>=8.3", "ruff>=0.8"]
 [project.scripts]
 adeval = "adeval.cli:main"
 
+[project.optional-dependencies]
+encoder = [
+    "torch>=2.6",
+    "transformers>=5.0",
+]
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"

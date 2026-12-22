@@ -8,6 +8,13 @@ from adeval.corpus.foreplay_import import PULLS, import_foreplay
 from adeval.corpus.images import scan_images
 from adeval.corpus.importer import import_corpus
 from adeval.db import connect, migrate
+from adeval.embeddings import (
+    Embeddings,
+    ads_without_embedding,
+    embed_images,
+    find_images,
+    store_embeddings,
+)
 from adeval.grouping import METHODS, assign_campaigns
 from adeval.pair_sample import (
     build_label_page,
@@ -49,12 +56,31 @@ def main() -> None:
     fore.add_argument("brands", type=Path, help="JSON list of brands")
     fore.add_argument("output", type=Path)
     fore.add_argument("--first", type=int, help="only the first N brands")
+    embed = commands.add_parser("embed-images", help="embed a folder of images, no database needed")
+    embed.add_argument("image_dir", type=Path)
+    embed.add_argument(
+        "output", type=Path, help="file to create or extend, for example data/embeddings.npz"
+    )
+    load = commands.add_parser("load-embeddings", help="store embedded images in the database")
+    load.add_argument("embeddings", type=Path)
     args = parser.parse_args()
 
     if args.command == "pull-foreplay":
         brands = load_brands(args.brands)[: args.first]
         for line in pull(brands, args.output, budget=BRAND_COST * len(brands)):
             print(line, flush=True)
+        return
+
+    if args.command == "embed-images":
+        # Imported here because PyTorch is an optional package and slow to load.
+        from adeval.encoder import Encoder
+
+        images, unreadable = find_images(args.image_dir)
+        print(f"{len(images)} different images, {len(unreadable)} unreadable files")
+        for path in unreadable:
+            print("unreadable", path.name)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        embed_images(Encoder.load(), images, args.output)
         return
 
     with connect() as conn:
@@ -89,6 +115,11 @@ def main() -> None:
                    FROM g WHERE n > 1 GROUP BY method ORDER BY method"""
             ):
                 print(f"{method}: {groups} campaigns, {ads} ads, {usable} with 2+ different images")
+        elif args.command == "load-embeddings":
+            embeddings = Embeddings.load(args.embeddings)
+            stored = store_embeddings(conn, embeddings)
+            missing = ads_without_embedding(conn, embeddings.model)
+            print(f"{embeddings.model}: {stored} ads, {len(missing)} designed statics without one")
         elif args.command == "sample-pairs":
             sample = draw_sample(conn)
             save_sample(sample, args.sample)

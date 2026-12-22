@@ -9,8 +9,9 @@ training data, and a language model phrases the critique. Neither one decides a 
 
 ## Status
 
-Done: corpus import with quality checks, brand-level split, campaign grouping v1.
-Next: corruption generator, image embeddings, teacher annotation.
+Done: corpus import with quality checks, brand-level split, campaign grouping v1,
+image embedding step.
+Next: corruption generator, teacher annotation.
 
 ## Documents
 
