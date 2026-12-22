@@ -1,6 +1,7 @@
 # Data never goes into git (third-party ads, possible contact details in ad text).
 /data/
 *.jsonl
+!/experiments/runs.jsonl
 *.parquet
 *.onnx
 *.pt
