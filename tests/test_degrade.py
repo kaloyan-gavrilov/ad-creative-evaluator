@@ -166,3 +166,6 @@ def test_sources_are_distinct_designed_statics(conn: psycopg.Connection) -> None
         )
     assert {source.ad_id for source in load_sources(conn)} == {"10", "12"}
     assert len(load_sources(conn, limit=1)) == 1
+    conn.execute("UPDATE ads SET contributor = 'cofounder' WHERE ad_id = '10'")
+    assert {source.ad_id for source in load_sources(conn)} == {"11", "12"}
+    assert len(load_sources(conn, cofounder=True)) == 2

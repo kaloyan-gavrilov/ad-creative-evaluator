@@ -50,9 +50,12 @@ class Triple:
     degraded: str
 
 
-def load_sources(conn: psycopg.Connection, limit: int | None = None) -> list[Source]:
+def load_sources(
+    conn: psycopg.Connection, limit: int | None = None, cofounder: bool = False
+) -> list[Source]:
     """Designed statics with a split, one ad per distinct image.
 
+    The co-founder's ads are used only with `cofounder`, whose use still needs their consent.
     `limit` takes ads in the order of a hash, so a small run is a random sample.
     """
     rows = conn.execute(
@@ -60,9 +63,10 @@ def load_sources(conn: psycopg.Connection, limit: int | None = None) -> list[Sou
                SELECT DISTINCT ON (image_sha256) *
                FROM ads JOIN advertisers USING (page_id) JOIN brands USING (brand_id)
                WHERE designed_static AND image_sha256 IS NOT NULL AND split IS NOT NULL
+                     AND (contributor = 'author' OR %s)
                ORDER BY image_sha256, ad_id COLLATE "C") AS distinct_images
            ORDER BY md5(ad_id), ad_id LIMIT %s""",
-        (limit,),
+        (cofounder, limit),
     )
     return [Source(*row) for row in rows]
 
