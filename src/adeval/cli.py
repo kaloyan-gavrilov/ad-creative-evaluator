@@ -6,6 +6,13 @@ from pathlib import Path
 from adeval.corpus.images import scan_images
 from adeval.corpus.importer import import_corpus
 from adeval.db import connect, migrate
+from adeval.embeddings import (
+    Embeddings,
+    ads_without_embedding,
+    embed_images,
+    find_images,
+    store_embeddings,
+)
 from adeval.grouping import METHODS, assign_campaigns
 from adeval.pair_sample import (
     build_label_page,
@@ -38,7 +45,24 @@ def main() -> None:
     rate = commands.add_parser("score-grouping", help="score the grouping on labelled pairs")
     rate.add_argument("sample", type=Path)
     rate.add_argument("answers", type=Path)
+    embed = commands.add_parser("embed-images", help="embed a folder of images, no database needed")
+    embed.add_argument("image_dir", type=Path)
+    embed.add_argument("output", type=Path, help="file to write, for example data/embeddings.npz")
+    load = commands.add_parser("load-embeddings", help="store embedded images in the database")
+    load.add_argument("embeddings", type=Path)
     args = parser.parse_args()
+
+    if args.command == "embed-images":
+        # Imported here because PyTorch is an optional package and slow to load.
+        from adeval.encoder import Encoder
+
+        images, unreadable = find_images(args.image_dir)
+        print(f"{len(images)} different images, {len(unreadable)} unreadable files")
+        for path in unreadable:
+            print("unreadable", path.name)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        embed_images(Encoder.load(), images).save(args.output)
+        return
 
     with connect() as conn:
         if args.command == "migrate":
@@ -70,6 +94,11 @@ def main() -> None:
                    FROM g WHERE n > 1 GROUP BY method ORDER BY method"""
             ):
                 print(f"{method}: {groups} campaigns, {ads} ads, {usable} with 2+ different images")
+        elif args.command == "load-embeddings":
+            embeddings = Embeddings.load(args.embeddings)
+            stored = store_embeddings(conn, embeddings)
+            missing = ads_without_embedding(conn, embeddings.model)
+            print(f"{embeddings.model}: {stored} ads, {len(missing)} designed statics without one")
         elif args.command == "sample-pairs":
             sample = draw_sample(conn)
             save_sample(sample, args.sample)

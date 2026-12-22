@@ -29,6 +29,22 @@ Expected numbers for the corpus of 17 August 2026:
 | split | train 2,290 brands / 2,679 designed statics, val 438 / 469, test 463 / 503, fingerprint `98287337e0aa684d` |
 | group | baseline 418 campaigns with 2+ ads, v1 360 |
 
+## Embed the images
+
+```sh
+uv sync --extra encoder
+uv run adeval embed-images "$RAW/images" data/embeddings.npz
+uv run adeval load-embeddings data/embeddings.npz
+```
+
+The first command needs only the images, so it can run on another machine (Mac GPU, Kaggle). It
+downloads the weights of `google/siglip2-base-patch16-naflex` once (about 1.5 GB). The second
+needs the database after `scan-images`.
+
+Vectors have 768 numbers and length 1. The encoder keeps the shape of the ad and sees it at up
+to 1,024 patches (512 x 512 px for a square ad). Vectors from different settings must not be
+mixed, so the settings are part of the model name stored with them.
+
 ## Measure the campaign grouping
 
 ```sh
@@ -46,5 +62,6 @@ docker compose exec db createdb -U adeval adeval_test
 TEST_DATABASE_URL=postgresql://adeval:adeval@localhost:5433/adeval_test uv run pytest
 ```
 
+Run `uv sync --extra encoder` first, or the encoder tests are skipped.
 Without `TEST_DATABASE_URL` the database tests are skipped. The test database is wiped by each
 test, so never point it at real data.

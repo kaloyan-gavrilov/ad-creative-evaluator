@@ -1,0 +1,116 @@
+"""Embed a folder of images into one file, and load such a file into the database.
+
+The two steps are separate so that the slow one can run on any machine with the images,
+without a database. Vectors are keyed by the hash of the image file, not by ad: identical
+creatives are embedded once.
+"""
+
+import hashlib
+import json
+from collections.abc import Sequence
+from dataclasses import dataclass
+from io import BytesIO
+from pathlib import Path
+from typing import Protocol
+
+import numpy as np
+import psycopg
+from numpy.typing import NDArray
+from PIL import Image
+
+IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
+BATCH_SIZE = 8
+
+
+class ImageEncoder(Protocol):
+    name: str
+
+    def encode(self, images: Sequence[Image.Image]) -> NDArray[np.float32]: ...
+
+
+@dataclass(frozen=True)
+class Embeddings:
+    model: str
+    hashes: list[str]
+    vectors: NDArray[np.float32]
+
+    def __post_init__(self) -> None:
+        if self.vectors.ndim != 2 or len(self.vectors) != len(self.hashes):
+            raise ValueError("need exactly one vector per image")
+        # Broken weights or a faulty GPU kernel give NaN or zeros. The comparison fails for both.
+        if not np.all(np.abs(np.linalg.norm(self.vectors, axis=1) - 1) < 1e-3):
+            raise ValueError("every vector must have length 1")
+
+    def save(self, path: Path) -> None:
+        with path.open("wb") as file:
+            np.savez(file, model=self.model, hashes=np.array(self.hashes), vectors=self.vectors)
+
+    @classmethod
+    def load(cls, path: Path) -> "Embeddings":
+        with np.load(path, allow_pickle=False) as data:
+            return cls(str(data["model"]), data["hashes"].tolist(), data["vectors"])
+
+
+def find_images(folder: Path) -> tuple[dict[str, Path], list[Path]]:
+    """Return one path per distinct image, by hash, and the files that cannot be decoded."""
+    images: dict[str, Path] = {}
+    unreadable = []
+    for path in sorted(p for p in folder.iterdir() if p.suffix.lower() in IMAGE_SUFFIXES):
+        content = path.read_bytes()
+        try:
+            with Image.open(BytesIO(content)) as image:
+                image.load()
+        except (OSError, SyntaxError, Image.DecompressionBombError):
+            unreadable.append(path)
+            continue
+        images.setdefault(hashlib.sha256(content).hexdigest(), path)
+    return images, unreadable
+
+
+def open_rgb(path: Path) -> Image.Image:
+    """Transparent areas become white, as on a page. A plain convert would make them black."""
+    with Image.open(path) as image:
+        if image.has_transparency_data:
+            rgba = image.convert("RGBA")
+            return Image.alpha_composite(Image.new("RGBA", rgba.size, "white"), rgba).convert("RGB")
+        return image.convert("RGB")
+
+
+def embed_images(encoder: ImageEncoder, images: dict[str, Path]) -> Embeddings:
+    if not images:
+        raise ValueError("no readable images")
+    paths = list(images.values())
+    batches = []
+    for start in range(0, len(paths), BATCH_SIZE):
+        batches.append(encoder.encode([open_rgb(p) for p in paths[start : start + BATCH_SIZE]]))
+        done = min(start + BATCH_SIZE, len(paths))
+        if done % (50 * BATCH_SIZE) == 0 or done == len(paths):
+            print(f"{done} of {len(paths)} images", flush=True)
+    return Embeddings(encoder.name, list(images), np.concatenate(batches))
+
+
+def store_embeddings(conn: psycopg.Connection, embeddings: Embeddings) -> int:
+    """Replace this model's vectors. Returns how many ads have one now."""
+    with conn.transaction(), conn.cursor() as cur:
+        cur.execute("DELETE FROM image_embeddings WHERE model = %s", (embeddings.model,))
+        cur.executemany(
+            """INSERT INTO image_embeddings
+               SELECT ad_id, %s, %s::vector FROM ads WHERE image_sha256 = %s""",
+            [
+                (embeddings.model, json.dumps(vector.tolist()), sha256)
+                for sha256, vector in zip(embeddings.hashes, embeddings.vectors, strict=True)
+            ],
+        )
+        return cur.rowcount
+
+
+def ads_without_embedding(conn: psycopg.Connection, model: str) -> list[str]:
+    """Designed statics that still have no vector from this model."""
+    rows = conn.execute(
+        """SELECT ad_id FROM ads
+           WHERE designed_static AND NOT EXISTS (
+               SELECT FROM image_embeddings e WHERE e.ad_id = ads.ad_id AND e.model = %s)
+           ORDER BY ad_id""",
+        (model,),
+    )
+    return [row[0] for row in rows]

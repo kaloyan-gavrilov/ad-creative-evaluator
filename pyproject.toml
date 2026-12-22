@@ -10,6 +10,7 @@ dependencies = [
     "rapidfuzz>=3.10",
     "tldextract>=5.1",
     "pillow>=11.0",
+    "numpy>=2.0",
 ]
 
 [dependency-groups]
@@ -17,6 +18,12 @@ dev = ["mypy>=1.13", "pytest>=8.3", "ruff>=0.8"]
 
 [project.scripts]
 adeval = "adeval.cli:main"
+
+[project.optional-dependencies]
+encoder = [
+    "torch>=2.6",
+    "transformers>=5.0",
+]
 
 [build-system]
 requires = ["hatchling"]
