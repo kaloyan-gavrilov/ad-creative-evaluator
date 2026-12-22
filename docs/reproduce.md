@@ -41,6 +41,9 @@ The first command needs only the images, so it can run on another machine (Mac G
 downloads the weights of `google/siglip2-base-patch16-naflex` once (about 1.5 GB). The second
 needs the database after `scan-images`.
 
+The same command embeds generated images, subfolders included. Those are not ads in the database,
+so read their vectors from the file with `Embeddings.load(path).of_files(paths)`.
+
 Vectors have 768 numbers and length 1. The encoder keeps the shape of the ad and sees it at up
 to 1,024 patches (512 x 512 px for a square ad). Vectors from different settings must not be
 mixed, so the settings are part of the model name stored with them.

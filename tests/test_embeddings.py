@@ -62,6 +62,22 @@ def test_rows_stay_with_their_image_across_batches(tmp_path: Path) -> None:
         assert np.allclose(vector, expected)
 
 
+def test_vectors_of_files_in_subfolders(tmp_path: Path) -> None:
+    red, copy, blue = tmp_path / "a.png", tmp_path / "x/y/a.png", tmp_path / "x/b.png"
+    copy.parent.mkdir(parents=True)
+    save(red, (255, 0, 0))
+    save(copy, (255, 0, 0))
+    save(blue, (0, 0, 255))
+    result = embed_images(ColorEncoder(), find_images(tmp_path)[0])
+    assert len(result.hashes) == 2
+    vectors = result.of_files([blue, red, copy])
+    assert np.array_equal(vectors[1], vectors[2])
+    assert vectors[0].argmax() == 2
+    save(blue, (0, 255, 0))  # changed after it was embedded
+    with pytest.raises(KeyError):
+        result.of_files([blue])
+
+
 def test_empty_folder_is_an_error(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="no readable images"):
         embed_images(ColorEncoder(), find_images(tmp_path)[0])

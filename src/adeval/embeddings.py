@@ -41,6 +41,11 @@ class Embeddings:
         if not np.all(np.abs(np.linalg.norm(self.vectors, axis=1) - 1) < 1e-3):
             raise ValueError("every vector must have length 1")
 
+    def of_files(self, paths: Sequence[Path]) -> NDArray[np.float32]:
+        """One row per file, in the given order. An image that was not embedded is an error."""
+        rows = {sha256: row for row, sha256 in enumerate(self.hashes)}
+        return self.vectors[[rows[file_hash(path)] for path in paths]]
+
     def save(self, path: Path) -> None:
         with path.open("wb") as file:
             np.savez(file, model=self.model, hashes=np.array(self.hashes), vectors=self.vectors)
@@ -51,11 +56,18 @@ class Embeddings:
             return cls(str(data["model"]), data["hashes"].tolist(), data["vectors"])
 
 
+def file_hash(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
 def find_images(folder: Path) -> tuple[dict[str, Path], list[Path]]:
-    """Return one path per distinct image, by hash, and the files that cannot be decoded."""
+    """Search the folder and its subfolders.
+
+    Returns one path per distinct image, by hash, and the files that cannot be decoded.
+    """
     images: dict[str, Path] = {}
     unreadable = []
-    for path in sorted(p for p in folder.iterdir() if p.suffix.lower() in IMAGE_SUFFIXES):
+    for path in sorted(p for p in folder.rglob("*") if p.suffix.lower() in IMAGE_SUFFIXES):
         content = path.read_bytes()
         try:
             with Image.open(BytesIO(content)) as image:
