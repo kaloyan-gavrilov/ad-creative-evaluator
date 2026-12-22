@@ -16,4 +16,5 @@ Next: corruption generator, image embeddings, teacher annotation.
 
 - [Reproduce the data](docs/reproduce.md)
 - [Data sources, rights and personal data](docs/data-sources.md)
+- [Teacher labels](docs/teacher-labels.md)
 - [AI use log](docs/ai-use-log.md)

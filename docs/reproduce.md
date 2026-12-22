@@ -74,6 +74,38 @@ uv run adeval label-page data/campaign_pairs.json "$RAW/images" data/label.html
 uv run adeval score-grouping data/campaign_pairs.json data/campaign-pair-answers.json
 ```
 
+## Label ads with the teacher
+
+Why these steps and what they cost: [teacher-labels.md](teacher-labels.md). `label-ads` without
+`--budget` only shows the expected cost and sends nothing.
+
+```sh
+export OPENAI_API_KEY=... GEMINI_API_KEY=...   # never in a file that git tracks
+
+# Pilot: the same images for three models, compared with labels made by hand
+uv run adeval sample-ads data/hand-ads.jsonl --split val --size 60
+uv run adeval hand-page data/hand-ads.jsonl "$RAW/images" data/hand.html
+# open data/hand.html, label the 60 ads, download hand-labels.jsonl into data/
+uv run adeval label-ads data/hand-ads.jsonl "$RAW/images" data/pilot-luna.jsonl \
+    --model gpt-6-luna --budget 0.3
+uv run adeval compare-labels data/pilot-luna.jsonl data/hand-labels.jsonl
+
+# The same models on damaged ads (folder of the generated pairs)
+uv run adeval sample-damaged data/degraded/manifest.jsonl data/damaged-ads.jsonl
+uv run adeval label-ads data/damaged-ads.jsonl data/degraded data/damaged-luna.jsonl \
+    --model gpt-6-luna --budget 0.3
+uv run adeval check-damage data/damaged-luna.jsonl
+
+# The real run, with the model that won the pilot
+uv run adeval sample-ads data/teacher-ads.jsonl --size 3000
+uv run adeval label-ads data/teacher-ads.jsonl "$RAW/images" data/teacher-labels.jsonl \
+    --model gpt-6-luna --budget 5
+uv run adeval load-labels data/teacher-labels.jsonl
+```
+
+A stopped run continues when the same command is started again. The budget covers everything in the
+output file, earlier runs included.
+
 ## Run the tests
 
 ```sh

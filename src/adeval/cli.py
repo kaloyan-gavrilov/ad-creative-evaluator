@@ -19,6 +19,9 @@ from adeval.pair_sample import (
     score,
 )
 from adeval.splits import assign_splits, load_brand_pages, split_fingerprint
+from adeval.teacher.commands import FILE_COMMANDS, add_commands
+from adeval.teacher.run import load_labels
+from adeval.teacher.sample import candidates, choose, save
 
 
 def main() -> None:
@@ -49,8 +52,12 @@ def main() -> None:
     fore.add_argument("brands", type=Path, help="JSON list of brands")
     fore.add_argument("output", type=Path)
     fore.add_argument("--first", type=int, help="only the first N brands")
+    add_commands(commands)
     args = parser.parse_args()
 
+    if args.command in FILE_COMMANDS:
+        FILE_COMMANDS[args.command](args)
+        return
     if args.command == "pull-foreplay":
         brands = load_brands(args.brands)[: args.first]
         for line in pull(brands, args.output, budget=BRAND_COST * len(brands)):
@@ -64,6 +71,12 @@ def main() -> None:
             print(import_corpus(conn, args.raw_dir).summary())
         elif args.command == "import-foreplay":
             print(import_foreplay(conn, args.pull, args.folder, args.image_root).summary())
+        elif args.command == "sample-ads":
+            chosen = choose(candidates(conn), args.size, args.split)
+            save(chosen, args.output)
+            print(f"{len(chosen)} ads of {len({ad.brand_id for ad in chosen})} brands")
+        elif args.command == "load-labels":
+            print(f"{load_labels(conn, args.labels)} labels")
         elif args.command == "scan-images":
             issues = scan_images(conn, args.image_dir)
             print(f"{len(issues)} problems")
