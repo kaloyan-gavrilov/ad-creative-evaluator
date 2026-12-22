@@ -10,6 +10,7 @@ dependencies = [
     "rapidfuzz>=3.10",
     "tldextract>=5.1",
     "pillow>=11.0",
+    "numpy>=2.0",
 ]
 
 [dependency-groups]

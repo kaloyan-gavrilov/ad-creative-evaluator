@@ -4,6 +4,7 @@ import argparse
 from pathlib import Path
 
 from adeval.corpus.foreplay import BRAND_COST, load_brands, pull
+from adeval.corpus.foreplay_import import PULLS, import_foreplay
 from adeval.corpus.images import scan_images
 from adeval.corpus.importer import import_corpus
 from adeval.db import connect, migrate
@@ -17,7 +18,7 @@ from adeval.pair_sample import (
     save_sample,
     score,
 )
-from adeval.splits import assign_splits, split_fingerprint
+from adeval.splits import assign_splits, load_brand_pages, split_fingerprint
 
 
 def main() -> None:
@@ -26,9 +27,14 @@ def main() -> None:
     commands.add_parser("migrate", help="create or update the database schema")
     imp = commands.add_parser("import", help="load the raw corpus files")
     imp.add_argument("raw_dir", type=Path, help="folder with corpus.jsonl and the label files")
+    fore_in = commands.add_parser("import-foreplay", help="load a Foreplay pull")
+    fore_in.add_argument("pull", choices=PULLS)
+    fore_in.add_argument("folder", type=Path)
+    fore_in.add_argument("image_root", type=Path, help="image folder of the Meta corpus")
     scan = commands.add_parser("scan-images", help="check image files and store their hashes")
     scan.add_argument("image_dir", type=Path)
-    commands.add_parser("split", help="merge pages into brands and assign train/val/test")
+    split = commands.add_parser("split", help="merge pages into brands, assign train/val/test")
+    split.add_argument("--brand-pages", type=Path, help="JSON: brand to its pages, set by hand")
     commands.add_parser("group", help="group designed statics into campaigns")
     draw = commands.add_parser("sample-pairs", help="draw ad pairs for hand-labelling")
     draw.add_argument("sample", type=Path)
@@ -56,13 +62,15 @@ def main() -> None:
             print("applied:", ", ".join(migrate(conn)) or "nothing new")
         elif args.command == "import":
             print(import_corpus(conn, args.raw_dir).summary())
+        elif args.command == "import-foreplay":
+            print(import_foreplay(conn, args.pull, args.folder, args.image_root).summary())
         elif args.command == "scan-images":
             issues = scan_images(conn, args.image_dir)
             print(f"{len(issues)} problems")
             for issue in issues:
                 print(issue.severity, issue.check, issue.detail)
         elif args.command == "split":
-            assign_splits(conn)
+            assign_splits(conn, load_brand_pages(args.brand_pages) if args.brand_pages else None)
             for split, brands, designed in conn.execute(
                 """SELECT split, count(DISTINCT brand_id),
                           count(ad_id) FILTER (WHERE designed_static)

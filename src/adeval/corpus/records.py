@@ -47,6 +47,24 @@ class RawAd(BaseModel):
         return Path(self.image_path).name
 
 
+class RunningDuration(BaseModel):
+    days: Annotated[int, Field(ge=0)]
+
+
+class ForeplayAd(BaseModel):
+    """The fields we use of an ad object from the Foreplay API."""
+
+    ad_id: MetaId
+    display_format: str
+    live: bool
+    started_running: Annotated[int, Field(gt=0)]
+    running_duration: RunningDuration
+    description: str | None
+    headline: str | None
+    cta_type: str | None
+    link_url: str | None
+
+
 class RawVerdict(BaseModel):
     ad_archive_id: MetaId
     verdict: Literal["good", "bad", "skip"]

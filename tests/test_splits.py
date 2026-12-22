@@ -8,6 +8,7 @@ from adeval.splits import (
     choose_split,
     hash_split,
     merge_pages,
+    same_pictures,
     split_fingerprint,
 )
 
@@ -54,3 +55,37 @@ def test_new_pages_do_not_move_old_ones(conn: psycopg.Connection) -> None:
         conn.execute(add, (str(i), f"Brand {i + 50}"))
     assign_splits(conn)
     assert conn.execute(query).fetchall() == before
+
+
+def test_brand_name_given_by_hand_joins_pages() -> None:
+    pages = [
+        PageEvidence("1", "Lidl"),
+        PageEvidence("2", "Lidl Bulgaria", brand="Lidl"),
+        PageEvidence("3", "Lidl Bulgaria"),
+        PageEvidence("4", "Other"),
+    ]
+    assert merge_pages(pages) == [["1", "2", "3"], ["4"]]
+
+
+def test_same_pictures_ignores_flat_ones() -> None:
+    picture, nearly = f"{2**100 - 1:064x}", f"{2**100 - 1 - 7:064x}"
+    different, flat = f"{(2**100 - 1) << 120:064x}", f"{1:064x}"
+    assert same_pictures([picture, different, nearly, flat, flat]) == [(0, 2)]
+    assert same_pictures([]) == []
+
+
+def test_reused_picture_and_page_without_meta_id_stay_on_one_side(
+    conn: psycopg.Connection,
+) -> None:
+    for page_id, picture in (("foreplay:abc", 2**100 - 1), ("7", 2**100 - 2)):
+        conn.execute("INSERT INTO advertisers VALUES (%s, NULL, %s, 0, '{}')", (page_id, page_id))
+        conn.execute(
+            """INSERT INTO ads (ad_id, page_id, source, display_format, designed_static,
+                   start_date, last_seen_date, is_active, ad_text, ad_title, image_file,
+                   image_dhash)
+               VALUES (%s, %s, 's', 'IMAGE', true, '2026-01-01', '2026-01-01', true, '', '', '',
+                   %s)""",
+            (page_id, page_id, f"{picture:064x}"),
+        )
+    assign_splits(conn)
+    assert conn.execute("SELECT DISTINCT brand_id FROM advertisers").fetchall() == [("7",)]

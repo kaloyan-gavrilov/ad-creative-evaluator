@@ -49,8 +49,8 @@ def test_unsure_is_not_an_answer(tmp_path: Path) -> None:
 
 def add_ad(conn: psycopg.Connection, ad_id: str, sha256: str, text: str = "") -> None:
     conn.execute(
-        """INSERT INTO ads VALUES (%s, '1', 's', 'BG', 'x', 'IMAGE', true, '2026-01-01',
-           '2026-01-02', true, %s, '', NULL, NULL, 'a.jpg', 1, 1, %s)""",
+        """INSERT INTO ads VALUES (%s, '1', 'meta_ad_library_apify', 'BG', 'x', 'IMAGE', true,
+           '2026-01-01', '2026-01-02', true, %s, '', NULL, NULL, 'a.jpg', 1, 1, %s)""",
         (ad_id, text, sha256),
     )
     for method in ("baseline", "v1"):

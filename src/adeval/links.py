@@ -33,6 +33,30 @@ SHARED_DOMAINS = frozenset(
         "trendyol.com",
         "emag.bg",
         "temu.com",
+        "youtube.com",
+        "youtu.be",
+        "spotify.com",
+        # Links that open an app, and ad servers.
+        "app.link",
+        "sng.link",
+        "criteo.com",
+        # Shops and review sites that brands send people to.
+        "amazon.com",
+        "amazon.ca",
+        "amazon.co.uk",
+        "amazon.de",
+        "amazon.es",
+        "amazon.fr",
+        "amazon.it",
+        "costco.com",
+        "klipem.com",
+        "sephora.com",
+        "shopee.co.th",
+        "target.com",
+        "thekids-table.com",
+        "thequalityedit.com",
+        "ulta.com",
+        "walmart.com",
     }
 )
 
