@@ -10,6 +10,11 @@ dependencies = [
     "rapidfuzz>=3.10",
     "tldextract>=5.1",
     "pillow>=11.0",
+    "rapidocr>=3.10.1",
+    "onnxruntime>=1.32.0",
+    "opencv-python-headless>=5.1.0.95",
+    "numpy>=2.4.6",
+    "scikit-learn>=1.9.1",
 ]
 
 [dependency-groups]
@@ -37,6 +42,10 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 [tool.mypy]
 strict = true
 files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+module = "sklearn.*"
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
