@@ -227,10 +227,18 @@ def _noise(files: Mapping[str, Path]) -> dict[str, Matrix]:
     return noise
 
 
+def is_animated(path: Path) -> bool:
+    with Image.open(path) as image:
+        return bool(getattr(image, "is_animated", False))
+
+
 def collect_pairs(
     conn: psycopg.Connection, image_dir: Path, degraded: Path | None = None
 ) -> PairSet:
-    """`image_dir` holds the real ads, `degraded` is the output folder of `adeval degrade`."""
+    """`image_dir` holds the real ads, `degraded` is the output folder of `adeval degrade`.
+
+    Animated ads are left out: the embedding shows only their first frame.
+    """
     pairs = longevity_pairs(conn) + verdict_pairs(conn)
     used = {sha256 for pair in pairs for sha256 in (pair.better, pair.worse)}
     files = {
@@ -240,6 +248,9 @@ def collect_pairs(
             (sorted(used),),
         )
     }
+    animated = {sha256 for sha256, path in files.items() if is_animated(path)}
+    pairs = [p for p in pairs if not {p.better, p.worse} & animated]
+    files = {sha256: path for sha256, path in files.items() if sha256 not in animated}
     if degraded is not None:
         made, made_files = degraded_pairs(conn, degraded)
         pairs += made

@@ -225,6 +225,16 @@ def test_collected_pairs_use_the_split_of_the_database(
             ),
         )
         conn.execute("INSERT INTO campaign_members VALUES ('v1', %s, '10')", (ad_id,))
+    # A fourth, animated ad would make a second pair with ad 10.
+    frames = [Image.new("RGB", (64, 64), colour) for colour in ("red", "blue")]
+    frames[0].save(images / "13.gif", save_all=True, append_images=frames[1:])
+    conn.execute(
+        """INSERT INTO ads (ad_id, page_id, source, display_format, designed_static, start_date,
+               last_seen_date, is_active, ad_text, ad_title, image_file, image_sha256)
+           VALUES ('13', '1', 's', 'IMAGE', true, %s, %s, false, '', '', '13.gif', %s)""",
+        (start, start + timedelta(7), file_hash(images / "13.gif")),
+    )
+    conn.execute("INSERT INTO campaign_members VALUES ('v1', '13', '10')")
     row = Triple("10", "old brand", "train", "clutter", 0.5, "10.jpg", "11.jpg", "12.jpg")
     (images / MANIFEST).write_text(json.dumps(vars(row)) + "\n")
 
