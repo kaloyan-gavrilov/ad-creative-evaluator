@@ -14,6 +14,8 @@ from pydantic import ValidationError
 
 from adeval.corpus.records import RawAd
 
+Severity = Literal["error", "warning"]
+
 TEMPLATE_FIELD = re.compile(r"\{\{.*?\}\}")
 
 
@@ -22,7 +24,7 @@ class Issue:
     source: str
     record: str
     check: str
-    severity: Literal["error", "warning"]
+    severity: Severity
     detail: str = ""
 
 

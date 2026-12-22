@@ -59,7 +59,10 @@ def import_corpus(conn: psycopg.Connection, raw_dir: Path) -> ImportReport:
                ON CONFLICT (ad_id, rater) DO UPDATE SET verdict = excluded.verdict""",
             list(verdicts.items()),
         )
-        cur.execute("DELETE FROM import_issues")
+        cur.execute(
+            "DELETE FROM import_issues WHERE source IN (%s, %s, %s)",
+            ("corpus.jsonl", "labels-v2.jsonl", "verdicts.jsonl"),
+        )
         cur.executemany(
             "INSERT INTO import_issues VALUES (%s, %s, %s, %s, %s)",
             [(i.source, i.record, i.check, i.severity, i.detail) for i in issues],
