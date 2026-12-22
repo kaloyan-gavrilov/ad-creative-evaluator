@@ -44,6 +44,26 @@ Known limits:
 - Images are saved as JPEG with the longer side at most 1,280 px. There is no page like count or
   country.
 
+### In the database
+
+- `ads.source` is `meta_ad_library_apify`, `foreplay_november` or `foreplay_december`.
+- `ads.contributor` is `cofounder` for the 7,294 ads that the co-founder pulled. Whether they may be
+  used in the diploma is not confirmed yet. Add `WHERE contributor = 'author'` to leave them out.
+- `ads.curation` keeps the earlier project's own review of the November ads: 6,678 kept, 7,370
+  marked as duplicates and 1,123 rejected. Rejected ads are not counted as designed statics.
+- Of the campaigns found by grouping v1, 721 hold both running and stopped ads with different
+  images (515 train, 110 val, 96 test). Without the co-founder's ads it is 406. The Meta corpus
+  alone has none.
+
+### One brand, one side of the split
+
+Pages are merged into one brand by page name, website and shared images, across all sources.
+Images are compared by a 256-bit difference hash, so a resized copy counts as the same image.
+`config/brand_pages.json` adds the national and dealer pages of 16 large brands that the rules
+miss, checked by hand. Marketplaces and app links (Amazon, Sephora, app.link and others) do not
+merge brands. The rules prefer merging too much over leaking: Renault and Toyota are one brand
+here, because one dealer advertises both.
+
 ## Labels
 
 - **Teacher labels** (549 ads): written by `gpt-5.6-luna` from the image alone.

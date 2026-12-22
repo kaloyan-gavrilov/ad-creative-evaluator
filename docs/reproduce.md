@@ -26,7 +26,7 @@ Expected numbers for the corpus of 17 August 2026:
 |---|---|
 | import | 5,740 ads, 3,275 pages, 549 teacher labels, 1,603 human verdicts, 0 errors |
 | scan-images | 0 problems |
-| split | train 2,290 brands / 2,679 designed statics, val 438 / 469, test 463 / 503, fingerprint `98287337e0aa684d` |
+| split | train 2,287 brands / 2,678 designed statics, val 438 / 469, test 463 / 504, fingerprint `c69f3ffd680ac936` |
 | group | baseline 418 campaigns with 2+ ads, v1 360 |
 
 ## Pull the Foreplay ads
@@ -38,7 +38,31 @@ uv run adeval pull-foreplay config/foreplay_brands.json "$RAW/foreplay"
 
 A full pull costs up to 6,825 credits. On 22 December 2026 it took 5,995 and returned 5,795 ads.
 Finished brands are kept on disk and not paid for again. A later pull returns different ads, because
-brands start and stop ads every day. The ads are not loaded into the database yet.
+brands start and stop ads every day.
+
+## Load the Foreplay ads
+
+```sh
+uv run adeval import-foreplay november ~/Desktop/Gavri/Ad-research "$RAW/images"
+uv run adeval import-foreplay december "$RAW/foreplay" "$RAW/images"
+uv run adeval scan-images "$RAW/images"
+uv run adeval split --brand-pages config/brand_pages.json
+uv run adeval group
+```
+
+Run this after the corpus steps above. Image paths are stored relative to `$RAW/images`, so that
+folder is the image root for every source. `scan-images`, `split` and `group` must run again,
+because new ads can join existing brands. The split of a few corpus ads changes at this point
+(7 of 5,740), so load everything before training anything.
+
+Expected numbers with all three sources:
+
+| Step | Result |
+|---|---|
+| import-foreplay | november 15,171 ads from 148 pages, december 5,795 ads from 88 pages |
+| scan-images | 2 problems: two November files are not readable images |
+| split | train 2,434 brands / 17,639 designed statics, val 461 / 2,871, test 491 / 2,984, fingerprint `25e778eb5be5ea69` |
+| group | baseline 4,071 campaigns with 2+ ads, v1 3,921 |
 
 ## Measure the campaign grouping
 
