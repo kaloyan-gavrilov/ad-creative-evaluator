@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which design is better?</title>
+<style>
+  body { font: 16px/1.45 system-ui, sans-serif; margin: 0 auto; max-width: 1240px; padding: 16px 16px 96px; color: #1c1c1a; background: #fafaf8; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .rule { margin: 0 0 12px; max-width: 75ch; }
+  .ads { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .ads button { padding: 0; border: 3px solid transparent; }
+  .ads img { display: block; width: 100%; height: min(68vh, 600px); object-fit: contain; background: #eeeeea; }
+  footer { position: fixed; inset: auto 0 0 0; background: #fff; border-top: 1px solid #ccc; padding: 10px 16px; display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; }
+  button { font: inherit; padding: 8px 14px; border: 1px solid #888; border-radius: 6px; background: #fff; cursor: pointer; }
+  footer button.on { background: #1c4f8a; border-color: #1c4f8a; color: #fff; }
+  .ads button.on { border-color: #1c4f8a; }
+  button:focus-visible { outline: 3px solid #7fb0e8; }
+  @media (max-width: 640px) { .ads { gap: 8px; } .ads img { height: 46vh; } }
+</style>
+<h1 id="title"></h1>
+<p class="rule">Pick the version you would rather publish. Choose <b>Same</b> if neither is
+better, also when you can see a small difference. Go with your first impression.</p>
+<div class="ads">
+  <button data-answer="left"><img id="left" alt="Left version"></button>
+  <button data-answer="right"><img id="right" alt="Right version"></button>
+</div>
+<footer>
+  <button data-answer="left">Left (1)</button>
+  <button data-answer="same">Same (2)</button>
+  <button data-answer="right">Right (3)</button>
+  <button id="back">Back (←)</button>
+  <button id="next">Next (→)</button>
+  <span id="progress"></span>
+  <button id="download">Download answers</button>
+</footer>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const text = document.getElementById("data").textContent;
+const pairs = JSON.parse(text);
+// Answers are kept per page, so another sample does not pick up old ones.
+const KEY = `degraded-pairs-${text.length}`;
+const answers = JSON.parse(localStorage.getItem(KEY) || "null") || pairs.map(() => null);
+let at = Math.max(0, answers.indexOf(null));
+
+function show() {
+  document.getElementById("title").textContent = `Pair ${at + 1} of ${pairs.length}`;
+  document.getElementById("left").src = pairs[at][0];
+  document.getElementById("right").src = pairs[at][1];
+  document.querySelectorAll("[data-answer]").forEach((button) =>
+    button.classList.toggle("on", answers[at] === button.dataset.answer));
+  document.getElementById("progress").textContent = `${answers.filter(Boolean).length} done`;
+}
+
+function move(step) {
+  at = Math.min(pairs.length - 1, Math.max(0, at + step));
+  show();
+}
+
+function answer(value) {
+  answers[at] = value;
+  localStorage.setItem(KEY, JSON.stringify(answers));
+  move(1);
+}
+
+function download() {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(answers)], { type: "application/json" }));
+  link.download = "degraded-pair-answers.json";
+  link.click();
+}
+
+document.querySelectorAll("[data-answer]").forEach((button) =>
+  button.addEventListener("click", () => { answer(button.dataset.answer); button.blur(); }));
+document.getElementById("back").addEventListener("click", () => move(-1));
+document.getElementById("next").addEventListener("click", () => move(1));
+document.getElementById("download").addEventListener("click", download);
+addEventListener("keydown", (event) => {
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  const value = { 1: "left", 2: "same", 3: "right" }[event.key];
+  if (value) answer(value);
+  if (event.key === "ArrowLeft") move(-1);
+  if (event.key === "ArrowRight") move(1);
+});
+show();
+</script>
+</html>

@@ -1,11 +1,16 @@
 """Command line entry point. Each command is one step of docs/reproduce.md."""
 
 import argparse
+import json
+from collections import Counter
 from pathlib import Path
 
 from adeval.corpus.images import scan_images
 from adeval.corpus.importer import import_corpus
 from adeval.db import connect, migrate
+from adeval.degrade.judge import build_judge_page, score_answers
+from adeval.degrade.pairs import MIN_STRENGTH, SEED, degrade_all, load_sources
+from adeval.degrade.trace_check import check_traces
 from adeval.grouping import METHODS, assign_campaigns
 from adeval.pair_sample import (
     build_label_page,
@@ -16,6 +21,7 @@ from adeval.pair_sample import (
     save_sample,
     score,
 )
+from adeval.runs import log_run
 from adeval.splits import assign_splits, split_fingerprint
 
 
@@ -38,6 +44,19 @@ def main() -> None:
     rate = commands.add_parser("score-grouping", help="score the grouping on labelled pairs")
     rate.add_argument("sample", type=Path)
     rate.add_argument("answers", type=Path)
+    damage = commands.add_parser("degrade", help="make degraded and placebo versions of the ads")
+    damage.add_argument("image_dir", type=Path)
+    damage.add_argument("output", type=Path)
+    damage.add_argument("--limit", type=int, help="use only a random sample of this many ads")
+    damage.add_argument("--workers", type=int, default=4)
+    traces = commands.add_parser("check-traces", help="measure how much noise alone reveals")
+    traces.add_argument("folder", type=Path, help="output folder of degrade")
+    judge = commands.add_parser("judge-page", help="build the page for judging pairs blind")
+    judge.add_argument("folder", type=Path, help="output folder of degrade")
+    judge.add_argument("output", type=Path)
+    judged = commands.add_parser("score-judge", help="compare the judge's answers with the labels")
+    judged.add_argument("folder", type=Path, help="output folder of degrade")
+    judged.add_argument("answers", type=Path)
     args = parser.parse_args()
 
     with connect() as conn:
@@ -94,3 +113,25 @@ def main() -> None:
                     f"[{low.precision:.2f}, {high.precision:.2f}], "
                     f"recall {result.recall:.2f} [{low.recall:.2f}, {high.recall:.2f}]"
                 )
+        elif args.command == "degrade":
+            sources = load_sources(conn, args.limit)
+            triples = degrade_all(sources, args.image_dir, args.output, args.workers)
+            print(f"{len(sources)} ads, {len(triples)} pairs")
+            for (kind, split), pairs in sorted(Counter((t.kind, t.split) for t in triples).items()):
+                print(f"{kind} {split}: {pairs}")
+        elif args.command == "check-traces":
+            metrics = check_traces(args.folder)
+            for kind, row in metrics.items():
+                print(kind, ", ".join(f"{name} {value:.2f}" for name, value in row.items()))
+            log_run(
+                "trace-check",
+                {"seed": SEED, "min_strength": MIN_STRENGTH},
+                {f"{kind}/{name}": v for kind, row in metrics.items() for name, v in row.items()},
+                split_fingerprint(conn),
+            )
+        elif args.command == "judge-page":
+            args.output.write_text(build_judge_page(args.folder), "utf-8")
+        elif args.command == "score-judge":
+            answers = json.loads(args.answers.read_text("utf-8"))
+            for name, counts in score_answers(args.folder, answers).items():
+                print(name, counts)
