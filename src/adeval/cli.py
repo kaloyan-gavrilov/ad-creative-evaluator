@@ -6,6 +6,7 @@ from pathlib import Path
 from adeval.corpus.images import scan_images
 from adeval.corpus.importer import import_corpus
 from adeval.db import connect, migrate
+from adeval.grouping import assign_campaigns
 from adeval.splits import assign_splits, split_fingerprint
 
 
@@ -18,6 +19,7 @@ def main() -> None:
     scan = commands.add_parser("scan-images", help="check image files and store their hashes")
     scan.add_argument("image_dir", type=Path)
     commands.add_parser("split", help="merge pages into brands and assign train/val/test")
+    commands.add_parser("group", help="group designed statics into campaigns")
     args = parser.parse_args()
 
     with connect() as conn:
@@ -40,3 +42,13 @@ def main() -> None:
             ):
                 print(f"{split}: {brands} brands, {designed} designed statics")
             print("fingerprint:", split_fingerprint(conn))
+        elif args.command == "group":
+            assign_campaigns(conn)
+            for method, groups, ads, usable in conn.execute(
+                """WITH g AS (
+                       SELECT method, count(*) AS n, count(DISTINCT image_sha256) AS images
+                       FROM campaign_members JOIN ads USING (ad_id) GROUP BY method, campaign_id)
+                   SELECT method, count(*), sum(n), count(*) FILTER (WHERE images > 1)
+                   FROM g WHERE n > 1 GROUP BY method ORDER BY method"""
+            ):
+                print(f"{method}: {groups} campaigns, {ads} ads, {usable} with 2+ different images")
