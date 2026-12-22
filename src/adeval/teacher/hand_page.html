@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Label the ads by hand</title>
+<style>
+  body { font: 16px/1.45 system-ui, sans-serif; margin: 0 auto; max-width: 1240px; padding: 16px 16px 96px; color: #1c1c1a; background: #fafaf8; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .rule { margin: 0 0 12px; max-width: 80ch; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 24px; align-items: start; }
+  .ad { position: sticky; top: 16px; display: flex; gap: 12px; align-items: flex-start; }
+  #large { min-width: 0; max-width: 100%; max-height: 74vh; object-fit: contain; }
+  #small { width: 90px; flex: none; }
+  fieldset { border: 0; border-top: 1px solid #ddd; margin: 0; padding: 8px 0; }
+  legend { float: left; width: 100%; font-weight: 600; padding: 0; }
+  legend small { display: block; font-weight: 400; color: #55554f; font-size: 14px; }
+  label { display: inline-flex; gap: 6px; align-items: center; margin: 6px 6px 0 0; padding: 5px 10px; border: 1px solid #888; border-radius: 6px; background: #fff; cursor: pointer; }
+  label:has(:checked) { background: #1c4f8a; border-color: #1c4f8a; color: #fff; }
+  div small { color: #55554f; }
+  .missing legend { color: #a3230f; }
+  footer { position: fixed; inset: auto 0 0 0; background: #fff; border-top: 1px solid #ccc; padding: 10px 16px; display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; }
+  button { font: inherit; padding: 8px 14px; border: 1px solid #888; border-radius: 6px; background: #fff; cursor: pointer; }
+  button:focus-visible, label:focus-within { outline: 3px solid #7fb0e8; }
+  @media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); } .ad { position: static; } #large { max-height: 50vh; } }
+</style>
+<h1 id="title"></h1>
+<p class="rule">Answer only from what you see in the image. Words printed on the product or its
+packaging are not ad text. If two answers fit, take the one that covers more of the image.
+The small copy is there for the readability question. Your answers are saved in this browser.</p>
+<main>
+  <div class="ad"><img id="large" alt="Ad"><img id="small" alt="The same ad, small"></div>
+  <form id="form"></form>
+</main>
+<footer>
+  <button id="back">Back</button>
+  <button id="next">Save and next</button>
+  <span id="progress" role="status"></span>
+  <button id="download">Download answers</button>
+</footer>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const { ads, questions } = JSON.parse(document.getElementById("data").textContent);
+const KEY = `hand-labels-${ads.length}-${ads[0].id}`;
+const answers = JSON.parse(localStorage.getItem(KEY) || "{}");
+const form = document.getElementById("form");
+const words = (name) => name.replaceAll("_", " ");
+const choices = Object.keys(questions).filter((name) => questions[name].enum);
+const flags = Object.keys(questions).filter((name) => !questions[name].enum);
+let at = Math.max(0, ads.findIndex((ad) => !answers[ad.id]));
+
+function field(title, hint, inputs) {
+  const set = document.createElement("fieldset");
+  const legend = document.createElement("legend");
+  const small = document.createElement("small");
+  small.textContent = hint;
+  legend.append(title, small);
+  set.append(legend, ...inputs.map(({ type, name, value, text, note }) => {
+    const label = document.createElement("label");
+    const input = Object.assign(document.createElement("input"), { type, name, value });
+    label.append(input, text);
+    if (!note) return label;
+    const row = document.createElement("div");
+    const small = document.createElement("small");
+    small.textContent = note;
+    row.append(label, " ", small);
+    return row;
+  }));
+  return set;
+}
+
+form.append(
+  field("Tick everything that is true", "",
+    flags.map((name) => ({ type: "checkbox", name, value: "yes", text: words(name), note: questions[name].description }))),
+  ...choices.map((name) => field(words(name), questions[name].description,
+    questions[name].enum.map((value) => ({ type: "radio", name, value, text: words(value) })))));
+
+function show() {
+  const ad = ads[at];
+  document.getElementById("title").textContent = `Ad ${at + 1} of ${ads.length}`;
+  for (const id of ["large", "small"]) document.getElementById(id).src = `data:image/jpeg;base64,${ad.image}`;
+  form.reset();
+  const saved = answers[ad.id];
+  if (saved) {
+    for (const name of flags) form.elements[name].checked = saved[name];
+    for (const name of choices) form.elements[name].value = saved[name];
+  }
+  form.querySelectorAll(".missing").forEach((set) => set.classList.remove("missing"));
+  progress();
+}
+
+function progress(note = "") {
+  document.getElementById("progress").textContent = note || `${Object.keys(answers).length} of ${ads.length} done`;
+}
+
+function move(step) {
+  at = Math.min(ads.length - 1, Math.max(0, at + step));
+  show();
+  scrollTo(0, 0);
+}
+
+function save() {
+  const missing = choices.filter((name) => !form.elements[name].value);
+  for (const name of choices) {
+    form.elements[name][0].closest("fieldset").classList.toggle("missing", missing.includes(name));
+  }
+  if (missing.length) {
+    progress(`Still open: ${missing.map(words).join(", ")}`);
+    return;
+  }
+  answers[ads[at].id] = Object.fromEntries([
+    ...choices.map((name) => [name, form.elements[name].value]),
+    ...flags.map((name) => [name, form.elements[name].checked]),
+  ]);
+  localStorage.setItem(KEY, JSON.stringify(answers));
+  move(1);
+}
+
+function download() {
+  const rows = ads.filter((ad) => answers[ad.id])
+    .map((ad) => JSON.stringify({ ad_id: ad.id, label: answers[ad.id] }) + "\n");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob(rows, { type: "application/x-ndjson" }));
+  link.download = "hand-labels.jsonl";
+  link.click();
+}
+
+document.getElementById("back").addEventListener("click", () => move(-1));
+document.getElementById("next").addEventListener("click", save);
+document.getElementById("download").addEventListener("click", download);
+form.addEventListener("submit", (event) => event.preventDefault());
+show();
+</script>
+</html>
