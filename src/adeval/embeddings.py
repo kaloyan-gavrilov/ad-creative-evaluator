@@ -61,6 +61,15 @@ class Embeddings:
             return cls(str(data["model"]), data["hashes"].tolist(), data["vectors"])
 
 
+def merge_embeddings(parts: Sequence[Embeddings]) -> Embeddings:
+    """Several files as one, for example the real ads and the generated ones."""
+    models = {part.model for part in parts}
+    if len(models) != 1:
+        raise ValueError(f"vectors of different models cannot be mixed: {sorted(models)}")
+    rows = {h: v for part in parts for h, v in zip(part.hashes, part.vectors, strict=True)}
+    return Embeddings(models.pop(), list(rows), np.stack(list(rows.values())))
+
+
 def file_hash(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
