@@ -6,7 +6,16 @@ from pathlib import Path
 from adeval.corpus.images import scan_images
 from adeval.corpus.importer import import_corpus
 from adeval.db import connect, migrate
-from adeval.grouping import assign_campaigns
+from adeval.grouping import METHODS, assign_campaigns
+from adeval.pair_sample import (
+    build_label_page,
+    draw_sample,
+    interval,
+    load_answers,
+    load_sample,
+    save_sample,
+    score,
+)
 from adeval.splits import assign_splits, split_fingerprint
 
 
@@ -20,6 +29,15 @@ def main() -> None:
     scan.add_argument("image_dir", type=Path)
     commands.add_parser("split", help="merge pages into brands and assign train/val/test")
     commands.add_parser("group", help="group designed statics into campaigns")
+    draw = commands.add_parser("sample-pairs", help="draw ad pairs for hand-labelling")
+    draw.add_argument("sample", type=Path)
+    page = commands.add_parser("label-page", help="build the page for hand-labelling the pairs")
+    page.add_argument("sample", type=Path)
+    page.add_argument("image_dir", type=Path)
+    page.add_argument("output", type=Path)
+    rate = commands.add_parser("score-grouping", help="score the grouping on labelled pairs")
+    rate.add_argument("sample", type=Path)
+    rate.add_argument("answers", type=Path)
     args = parser.parse_args()
 
     with connect() as conn:
@@ -52,3 +70,27 @@ def main() -> None:
                    FROM g WHERE n > 1 GROUP BY method ORDER BY method"""
             ):
                 print(f"{method}: {groups} campaigns, {ads} ads, {usable} with 2+ different images")
+        elif args.command == "sample-pairs":
+            sample = draw_sample(conn)
+            save_sample(sample, args.sample)
+            print(f"{len(sample)} pairs")
+        elif args.command == "label-page":
+            html = build_label_page(conn, load_sample(args.sample), args.image_dir)
+            args.output.write_text(html, "utf-8")
+        elif args.command == "score-grouping":
+            sample, answers = load_sample(args.sample), load_answers(args.answers)
+            print(f"{len(answers)} of {len(sample)} pairs answered")
+            for method in METHODS:
+                predicted: dict[str, str] = dict(
+                    conn.execute(
+                        "SELECT ad_id, campaign_id FROM campaign_members WHERE method = %s",
+                        (method,),
+                    )
+                )
+                result = score(sample, answers, predicted)
+                low, high = interval(sample, answers, predicted)
+                print(
+                    f"{method}: precision {result.precision:.2f} "
+                    f"[{low.precision:.2f}, {high.precision:.2f}], "
+                    f"recall {result.recall:.2f} [{low.recall:.2f}, {high.recall:.2f}]"
+                )
