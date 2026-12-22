@@ -1,0 +1,14 @@
+# Data never goes into git (third-party ads, possible contact details in ad text).
+/data/
+*.jsonl
+*.parquet
+*.onnx
+*.pt
+
+.env
+.venv/
+__pycache__/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+wandb/
