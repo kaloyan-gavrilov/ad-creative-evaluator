@@ -3,6 +3,7 @@
 import argparse
 from pathlib import Path
 
+from adeval.corpus.foreplay import BRAND_COST, load_brands, pull
 from adeval.corpus.images import scan_images
 from adeval.corpus.importer import import_corpus
 from adeval.db import connect, migrate
@@ -38,7 +39,17 @@ def main() -> None:
     rate = commands.add_parser("score-grouping", help="score the grouping on labelled pairs")
     rate.add_argument("sample", type=Path)
     rate.add_argument("answers", type=Path)
+    fore = commands.add_parser("pull-foreplay", help="pull brand ads (costs Foreplay credits)")
+    fore.add_argument("brands", type=Path, help="JSON list of brands")
+    fore.add_argument("output", type=Path)
+    fore.add_argument("--first", type=int, help="only the first N brands")
     args = parser.parse_args()
+
+    if args.command == "pull-foreplay":
+        brands = load_brands(args.brands)[: args.first]
+        for line in pull(brands, args.output, budget=BRAND_COST * len(brands)):
+            print(line, flush=True)
+        return
 
     with connect() as conn:
         if args.command == "migrate":

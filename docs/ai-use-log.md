@@ -12,3 +12,4 @@ read the code and can explain it without help; until then it stays "pending".
 | 2026-12-22 | Claude (Opus 5.6) | Designed and wrote campaign grouping v1, chose its thresholds, wrote the labelling page and the scoring | src/adeval/grouping.py, pair_sample.py, label_page.html | pending |
 | 2026-12-22 | Claude (Opus 5.6) | Wrote the CI workflow, the reproduction guide and the data source notes | .github/, docs/ | pending |
 | 2026-12-22 | Claude (Opus 5.6) | Wrote the experiment log | src/adeval/runs.py | pending |
+| 2026-12-22 | Claude (Opus 5.6) | Chose the Foreplay brand list, wrote and ran the Foreplay pull, wrote its tests and data notes | src/adeval/corpus/foreplay.py, config/foreplay_brands.json, docs/data-sources.md | pending |

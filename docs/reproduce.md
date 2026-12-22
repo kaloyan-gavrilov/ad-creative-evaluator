@@ -29,6 +29,17 @@ Expected numbers for the corpus of 17 August 2026:
 | split | train 2,290 brands / 2,679 designed statics, val 438 / 469, test 463 / 503, fingerprint `98287337e0aa684d` |
 | group | baseline 418 campaigns with 2+ ads, v1 360 |
 
+## Pull the Foreplay ads
+
+```sh
+export FOREPLAY_API_KEY=...   # never in a file that git tracks
+uv run adeval pull-foreplay config/foreplay_brands.json "$RAW/foreplay"
+```
+
+A full pull costs up to 6,825 credits. On 22 December 2026 it took 5,995 and returned 5,795 ads.
+Finished brands are kept on disk and not paid for again. A later pull returns different ads, because
+brands start and stop ads every day. The ads are not loaded into the database yet.
+
 ## Measure the campaign grouping
 
 ```sh
