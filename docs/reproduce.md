@@ -39,6 +39,26 @@ uv run adeval label-page data/campaign_pairs.json "$RAW/images" data/label.html
 uv run adeval score-grouping data/campaign_pairs.json data/campaign-pair-answers.json
 ```
 
+## Make the degraded pairs
+
+```sh
+uv run adeval degrade "$RAW/images" data/pairs --limit 200   # random sample, for a first look
+uv run adeval degrade "$RAW/images" data/pairs               # all designed statics
+uv run adeval check-traces data/pairs                        # adds a row to experiments/runs.jsonl
+```
+
+Four workers need about 0.35 s per ad, so roughly 20 minutes for the whole corpus, and about
+80 KB of disk per image. How the pairs are made is described in
+[degraded-pairs.md](degraded-pairs.md).
+
+To check the labels by eye, build the blind page, answer it and score the answers. The sample
+depends on the manifest, so score against the same folder the page was built from.
+
+```sh
+uv run adeval judge-page data/pairs data/judge.html
+uv run adeval score-judge data/pairs data/degraded-pair-answers.json
+```
+
 ## Run the tests
 
 ```sh

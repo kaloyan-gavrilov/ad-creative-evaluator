@@ -9,11 +9,13 @@ training data, and a language model phrases the critique. Neither one decides a 
 
 ## Status
 
-Done: corpus import with quality checks, brand-level split, campaign grouping v1.
-Next: corruption generator, image embeddings, teacher annotation.
+Done: corpus import with quality checks, brand-level split, campaign grouping v1, generator
+of degraded ad pairs.
+Next: image embeddings, teacher annotation, first scorer.
 
 ## Documents
 
 - [Reproduce the data](docs/reproduce.md)
+- [Degraded pairs: design and limits](docs/degraded-pairs.md)
 - [Data sources, rights and personal data](docs/data-sources.md)
 - [AI use log](docs/ai-use-log.md)
