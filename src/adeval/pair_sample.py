@@ -44,7 +44,8 @@ def draw_sample(conn: psycopg.Connection) -> list[Pair]:
     for page_id, *ad in conn.execute(
         """SELECT page_id, ad_id, start_date, image_sha256, b.campaign_id, v.campaign_id
            FROM ads JOIN campaign_members b USING (ad_id) JOIN campaign_members v USING (ad_id)
-           WHERE b.method = 'baseline' AND v.method = 'v1' ORDER BY page_id, ad_id"""
+           WHERE b.method = 'baseline' AND v.method = 'v1'
+                 AND source = 'meta_ad_library_apify' ORDER BY page_id, ad_id"""
     ):
         pages[page_id].append(ad)
     for page_id, ads in pages.items():

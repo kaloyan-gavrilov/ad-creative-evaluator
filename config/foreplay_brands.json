@@ -1,0 +1,548 @@
+[
+ {
+  "name": "McDonald's",
+  "category": "Food and drink",
+  "foreplay_id": "pmyvX1Tn4yBsCZz3uudS",
+  "page_id": "2677"
+ },
+ {
+  "name": "KFC",
+  "category": "Food and drink",
+  "foreplay_id": "4fgyMlxhvlAy9OhA8vWW",
+  "page_id": "48754878397"
+ },
+ {
+  "name": "Burger King",
+  "category": "Food and drink",
+  "foreplay_id": "IM1JniKlBnfloFDQ0ZWJ",
+  "page_id": "134615383218473"
+ },
+ {
+  "name": "Coca-Cola",
+  "category": "Food and drink",
+  "foreplay_id": "WhMqw9QuGjAYvNtiLNZz",
+  "page_id": "327026330836426"
+ },
+ {
+  "name": "Red Bull",
+  "category": "Food and drink",
+  "foreplay_id": "EdJpbacz8csBHfUP6F9U",
+  "page_id": "14226545351"
+ },
+ {
+  "name": "Heineken",
+  "category": "Food and drink",
+  "foreplay_id": "BA6TWXLwyq45F9YpQ61E",
+  "page_id": "1488853891429349"
+ },
+ {
+  "name": "Zara",
+  "category": "Fashion",
+  "foreplay_id": "e98eg4aUnQVm8GrPfw4t",
+  "page_id": "33331950906"
+ },
+ {
+  "name": "H&M",
+  "category": "Fashion",
+  "foreplay_id": "0UpfaPNXvLVTbwarZABQ",
+  "page_id": "133636090562544"
+ },
+ {
+  "name": "Zalando",
+  "category": "Fashion",
+  "foreplay_id": "0RHHqfksjHP8cbPL2Xwg",
+  "page_id": "365604620536"
+ },
+ {
+  "name": "Levi's",
+  "category": "Fashion",
+  "foreplay_id": "9P1OJHkjWunFVSl6G987",
+  "page_id": "95181800661"
+ },
+ {
+  "name": "Mango",
+  "category": "Fashion",
+  "foreplay_id": "nWeZOT9B4RG9JfSlzbTr",
+  "page_id": "155318785394"
+ },
+ {
+  "name": "ASOS",
+  "category": "Fashion",
+  "foreplay_id": "qeY7tTNRl6DfumURnDQq",
+  "page_id": "10936503735"
+ },
+ {
+  "name": "Calvin Klein",
+  "category": "Fashion",
+  "foreplay_id": "eSXw7nPpxhWCEu5CtkdC",
+  "page_id": "36143771015"
+ },
+ {
+  "name": "Uniqlo",
+  "category": "Fashion",
+  "foreplay_id": "iWT1NiG6gPB29Ie9hUtG",
+  "page_id": "113604454559814"
+ },
+ {
+  "name": "SHEIN",
+  "category": "Fashion",
+  "foreplay_id": "bQflT92ItIEjMvbjHUD6",
+  "page_id": "380039845369159"
+ },
+ {
+  "name": "adidas",
+  "category": "Sportswear",
+  "foreplay_id": "n9OtcpKn1xHQeIfpDlq8",
+  "page_id": "182162001806727"
+ },
+ {
+  "name": "Nike",
+  "category": "Sportswear",
+  "foreplay_id": "bYeKOahyGopmGKMHiWit",
+  "page_id": "2029"
+ },
+ {
+  "name": "Gymshark",
+  "category": "Sportswear",
+  "foreplay_id": "DRNHSKoFjG4z8LcY6z2a",
+  "page_id": "129669023798560"
+ },
+ {
+  "name": "Decathlon",
+  "category": "Sportswear",
+  "foreplay_id": "XBlSANHtwaYIq6Bgymfh",
+  "page_id": "119953631371530"
+ },
+ {
+  "name": "PUMA",
+  "category": "Sportswear",
+  "foreplay_id": "vIMVpdRqUMCDmKfFiTGT",
+  "page_id": "56470448215"
+ },
+ {
+  "name": "The North Face",
+  "category": "Sportswear",
+  "foreplay_id": "pATyDHeep0y2rQ2KIkLX",
+  "page_id": "231988623523365"
+ },
+ {
+  "name": "Gucci",
+  "category": "Luxury and jewellery",
+  "foreplay_id": "SbxskRz9GvvCjVZMUjQW",
+  "page_id": "44596321012"
+ },
+ {
+  "name": "Dior",
+  "category": "Luxury and jewellery",
+  "foreplay_id": "fLdjCFlNo7x5J3zRhyHz",
+  "page_id": "118197471568260"
+ },
+ {
+  "name": "Pandora",
+  "category": "Luxury and jewellery",
+  "foreplay_id": "BUJOqQal4gq0SzgWTjVm",
+  "page_id": "1742479332689698"
+ },
+ {
+  "name": "Swarovski",
+  "category": "Luxury and jewellery",
+  "foreplay_id": "q8wZojSGqVMJEigFhXn2",
+  "page_id": "167081942646"
+ },
+ {
+  "name": "Rolex",
+  "category": "Luxury and jewellery",
+  "foreplay_id": "WLvb34ed5BptzJOktSIC",
+  "page_id": "288607211258386"
+ },
+ {
+  "name": "Tiffany & Co.",
+  "category": "Luxury and jewellery",
+  "foreplay_id": "4uvLFOi8t2Tn0AiUiBSx",
+  "page_id": "166448"
+ },
+ {
+  "name": "Sephora",
+  "category": "Beauty",
+  "foreplay_id": "6lYbtIHeKzqwsjA4yav2",
+  "page_id": "16453004404"
+ },
+ {
+  "name": "Maybelline",
+  "category": "Beauty",
+  "foreplay_id": "UHSbevTa7vh5kNJKycPn",
+  "page_id": "143141079033737"
+ },
+ {
+  "name": "NIVEA",
+  "category": "Beauty",
+  "foreplay_id": "n1LMvOiRDQwPsXkMoz24",
+  "page_id": "133498913379485"
+ },
+ {
+  "name": "Dove",
+  "category": "Beauty",
+  "foreplay_id": "DEaO4Lanc5WcCaiuE7uS",
+  "page_id": "217208651644264"
+ },
+ {
+  "name": "CeraVe",
+  "category": "Beauty",
+  "foreplay_id": "aQP7ABBxF6IDMTik0maS",
+  "page_id": "140620315959593"
+ },
+ {
+  "name": "Garnier",
+  "category": "Beauty",
+  "foreplay_id": "tacXwgMco5dGOIvPAboH",
+  "page_id": "168910683121299"
+ },
+ {
+  "name": "Oral-B",
+  "category": "Health and pharmacy",
+  "foreplay_id": "XKZmEWVFZcDxoddUMOhI",
+  "page_id": "125499464164807"
+ },
+ {
+  "name": "Durex",
+  "category": "Health and pharmacy",
+  "foreplay_id": "Gbx5fXXMXcI2ppQ4aVSu",
+  "page_id": "304211443013233"
+ },
+ {
+  "name": "Centrum",
+  "category": "Health and pharmacy",
+  "foreplay_id": "FMFQSI4MweANRiuIWGnd",
+  "page_id": "107113807804537"
+ },
+ {
+  "name": "IKEA",
+  "category": "Home and furniture",
+  "foreplay_id": "f9vUJEeZEZThOBBVFY6j",
+  "page_id": "244033170035"
+ },
+ {
+  "name": "JYSK",
+  "category": "Home and furniture",
+  "foreplay_id": "Zn0afy2fx6hDI1qbjzpC",
+  "page_id": "103119586524202"
+ },
+ {
+  "name": "Dyson",
+  "category": "Home and furniture",
+  "foreplay_id": "84MUt3rYjvWwCUmFu1HP",
+  "page_id": "243803913229530"
+ },
+ {
+  "name": "Leroy Merlin",
+  "category": "Home and furniture",
+  "foreplay_id": "g7OfxRfKpaFoOYzDdieU",
+  "page_id": "149068808476687"
+ },
+ {
+  "name": "Philips",
+  "category": "Home and furniture",
+  "foreplay_id": "6tH6p5cqhd8GmOgNzAKE",
+  "page_id": "297453486932285"
+ },
+ {
+  "name": "Bosch",
+  "category": "Home and furniture",
+  "foreplay_id": "s0zLksVCPCBQQ6NbhSNi",
+  "page_id": "570793636656529"
+ },
+ {
+  "name": "Lidl",
+  "category": "Grocery and retail",
+  "foreplay_id": "ehxDYYFkxqhUV50f2EO8",
+  "page_id": null
+ },
+ {
+  "name": "Kaufland",
+  "category": "Grocery and retail",
+  "foreplay_id": "wSGElxpHgkOMNjwaUuR9",
+  "page_id": "484734501561007"
+ },
+ {
+  "name": "Amazon",
+  "category": "Grocery and retail",
+  "foreplay_id": "A0ah4NnMO160lxuzF8Q7",
+  "page_id": "9465008123"
+ },
+ {
+  "name": "Temu",
+  "category": "Grocery and retail",
+  "foreplay_id": "rAz9uuauJM99VujFQwcT",
+  "page_id": "103044342765959"
+ },
+ {
+  "name": "Carrefour",
+  "category": "Grocery and retail",
+  "foreplay_id": "QoE9CK4IiMgmkhtjgfC5",
+  "page_id": "176105152520900"
+ },
+ {
+  "name": "Samsung",
+  "category": "Electronics",
+  "foreplay_id": "3LeYiVJiO3szcPvZIKkM",
+  "page_id": "146941488726138"
+ },
+ {
+  "name": "Apple",
+  "category": "Electronics",
+  "foreplay_id": "JqzZuI3mYOoPYCaCICVW",
+  "page_id": "162479"
+ },
+ {
+  "name": "Sony",
+  "category": "Electronics",
+  "foreplay_id": "A47LFvhVMGlT6loh2Ok3",
+  "page_id": "56232316996"
+ },
+ {
+  "name": "HP",
+  "category": "Electronics",
+  "foreplay_id": "4qSJdnVaPLFZ6yC7OVle",
+  "page_id": "191187460289"
+ },
+ {
+  "name": "Lenovo",
+  "category": "Electronics",
+  "foreplay_id": "plur1WHbfE2NkOEGke92",
+  "page_id": "27678194634"
+ },
+ {
+  "name": "Bose",
+  "category": "Electronics",
+  "foreplay_id": "TmfK7zrGjmNc8VSqFtYP",
+  "page_id": "97546408397"
+ },
+ {
+  "name": "BMW",
+  "category": "Cars",
+  "foreplay_id": "xL7C4226jD0UEkHl4PFC",
+  "page_id": "100897909953615"
+ },
+ {
+  "name": "Mercedes-Benz",
+  "category": "Cars",
+  "foreplay_id": "wObqxE4e5HMaBMV5qLK6",
+  "page_id": "6604386669"
+ },
+ {
+  "name": "Toyota",
+  "category": "Cars",
+  "foreplay_id": "LeBkV1otRGOKWqYAKtM2",
+  "page_id": "188186581192773"
+ },
+ {
+  "name": "Volkswagen",
+  "category": "Cars",
+  "foreplay_id": "o5Kk7mgShAbdbUiLH6tw",
+  "page_id": "10150107498660184"
+ },
+ {
+  "name": "Renault",
+  "category": "Cars",
+  "foreplay_id": "3Jd6SwYnUGKwBjunYfiE",
+  "page_id": "138664326165739"
+ },
+ {
+  "name": "Hyundai",
+  "category": "Cars",
+  "foreplay_id": "XkPVLHRVuXbUZ2DWTUR5",
+  "page_id": null
+ },
+ {
+  "name": "Booking.com",
+  "category": "Travel",
+  "foreplay_id": "2ci7gKz1PltcmfAViORP",
+  "page_id": "11348"
+ },
+ {
+  "name": "Airbnb",
+  "category": "Travel",
+  "foreplay_id": "7d9BIHKDRnMQyGVYUmOR",
+  "page_id": "324826532457"
+ },
+ {
+  "name": "Ryanair",
+  "category": "Travel",
+  "foreplay_id": "fWF7Qt4Q2smlmyiOGvnr",
+  "page_id": "612861008745063"
+ },
+ {
+  "name": "Expedia",
+  "category": "Travel",
+  "foreplay_id": "cFLwivsUf5ZSoc6IbENP",
+  "page_id": "64067037679"
+ },
+ {
+  "name": "Emirates",
+  "category": "Travel",
+  "foreplay_id": "AN83LvT6DRMEsxxBsZwi",
+  "page_id": "158307244279033"
+ },
+ {
+  "name": "Hilton",
+  "category": "Travel",
+  "foreplay_id": "frsDE4T8FdJw97hZcsAu",
+  "page_id": "106162654124986"
+ },
+ {
+  "name": "Visa",
+  "category": "Finance",
+  "foreplay_id": "ZoN2kkK1cQy4KwBnrRDh",
+  "page_id": "2190"
+ },
+ {
+  "name": "PayPal",
+  "category": "Finance",
+  "foreplay_id": "p2PphYRIoxhrMn2yZnDo",
+  "page_id": "55982004572"
+ },
+ {
+  "name": "American Express",
+  "category": "Finance",
+  "foreplay_id": "GcIhlIqCAextl96G3D8p",
+  "page_id": "137510519604254"
+ },
+ {
+  "name": "Klarna",
+  "category": "Finance",
+  "foreplay_id": "pq3En0XwyYtwy5o45i9w",
+  "page_id": "390926061079580"
+ },
+ {
+  "name": "ING",
+  "category": "Finance",
+  "foreplay_id": "8x7VxR9a4KrStsyVi2sP",
+  "page_id": "162380857880"
+ },
+ {
+  "name": "Vodafone",
+  "category": "Telecom",
+  "foreplay_id": "E9xpKo1NCjGpjcMciHIG",
+  "page_id": "77691342723"
+ },
+ {
+  "name": "Orange",
+  "category": "Telecom",
+  "foreplay_id": "4yZ4lxp1AIeRW4eHgPTl",
+  "page_id": "523521977673544"
+ },
+ {
+  "name": "T-Mobile",
+  "category": "Telecom",
+  "foreplay_id": "uvU5PnYc1YtaRoilS1nL",
+  "page_id": "108726828894"
+ },
+ {
+  "name": "Shopify",
+  "category": "Software and B2B",
+  "foreplay_id": "YpxWhU02UkBhswxn1AeL",
+  "page_id": "784652"
+ },
+ {
+  "name": "Google",
+  "category": "Software and B2B",
+  "foreplay_id": "Xyk5sIC7XziZ0Ofwuw8a",
+  "page_id": "54905507170"
+ },
+ {
+  "name": "Microsoft",
+  "category": "Software and B2B",
+  "foreplay_id": "BtqTKvpoMh87pbKMZ4U7",
+  "page_id": "96411081"
+ },
+ {
+  "name": "Adobe",
+  "category": "Software and B2B",
+  "foreplay_id": "NpLePBSHsvnjZ6wcedHY",
+  "page_id": "339019825618"
+ },
+ {
+  "name": "Slack",
+  "category": "Software and B2B",
+  "foreplay_id": "MqBN5NLCvq5kQumXQ1hW",
+  "page_id": "473141349450143"
+ },
+ {
+  "name": "Netflix",
+  "category": "Entertainment and apps",
+  "foreplay_id": "2iSh4qWb34fqGAAmVRBC",
+  "page_id": "450472401727628"
+ },
+ {
+  "name": "Spotify",
+  "category": "Entertainment and apps",
+  "foreplay_id": "SAX5G4m4KqELr28Il80c",
+  "page_id": "6243987495"
+ },
+ {
+  "name": "Disney+",
+  "category": "Entertainment and apps",
+  "foreplay_id": "Vg213zey1o8jfICKlGOd",
+  "page_id": "101437635742529"
+ },
+ {
+  "name": "PlayStation",
+  "category": "Entertainment and apps",
+  "foreplay_id": "xG4gR28ZaE7rU3xtLgRL",
+  "page_id": "14104316802"
+ },
+ {
+  "name": "Audible",
+  "category": "Entertainment and apps",
+  "foreplay_id": "20CqVYL2FwmMnSjN9ij4",
+  "page_id": "90486735811"
+ },
+ {
+  "name": "LEGO",
+  "category": "Entertainment and apps",
+  "foreplay_id": "54fQrO5o8yYIE5dc2aPV",
+  "page_id": "6665038402"
+ },
+ {
+  "name": "Udemy",
+  "category": "Education",
+  "foreplay_id": "omoMLKtTqhkev98FstTR",
+  "page_id": "100858346620905"
+ },
+ {
+  "name": "Royal Canin",
+  "category": "Pets, baby and family",
+  "foreplay_id": "N5PfhX3gT25S0ixruKLj",
+  "page_id": "494582754077447"
+ },
+ {
+  "name": "Purina",
+  "category": "Pets, baby and family",
+  "foreplay_id": "BSjObXkDXRHgfNkftLup",
+  "page_id": "136818983856"
+ },
+ {
+  "name": "Pampers",
+  "category": "Pets, baby and family",
+  "foreplay_id": "bV983gcCJvo5G1G7PEY4",
+  "page_id": "179789272039302"
+ },
+ {
+  "name": "UNICEF",
+  "category": "Charity and public",
+  "foreplay_id": "hgz9JvPAIGnRnfYDEqwj",
+  "page_id": "68793499001"
+ },
+ {
+  "name": "WWF",
+  "category": "Charity and public",
+  "foreplay_id": "sWe6s3IAxn5aMJXtlxxa",
+  "page_id": "311627208673"
+ },
+ {
+  "name": "Greenpeace",
+  "category": "Charity and public",
+  "foreplay_id": "xq9X7Oj8rMtqByeyY6i3",
+  "page_id": "9480502970"
+ }
+]

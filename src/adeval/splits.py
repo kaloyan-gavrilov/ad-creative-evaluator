@@ -5,9 +5,12 @@ added later (for example from Foreplay) therefore never move an existing brand.
 """
 
 import hashlib
+import json
 from collections import defaultdict
 from dataclasses import dataclass
+from pathlib import Path
 
+import numpy as np
 import psycopg
 
 from adeval.links import site
@@ -16,6 +19,12 @@ from adeval.unionfind import UnionFind
 SEED = "adeval-split-v1"
 VAL_SHARE = 0.15
 TEST_SHARE = 0.15
+
+# Checked on 24,608 designed statics: every pair of different brands up to 9 bits apart shows the
+# same picture, and the first false match is at 12 bits.
+MAX_HASH_DISTANCE = 10
+# Nearly flat pictures have almost no set bits, so they look alike without being the same.
+MIN_HASH_BITS = 40
 
 
 @dataclass(frozen=True)
@@ -26,17 +35,20 @@ class PageEvidence:
     name: str
     sites: frozenset[str] = frozenset()
     image_hashes: frozenset[str] = frozenset()
+    brand: str | None = None
 
 
 def merge_pages(pages: list[PageEvidence]) -> list[list[str]]:
-    """Pages with the same name, website or an identical image belong to one brand.
+    """Pages with the same name, website or image belong to one brand. `brand` is a second name,
+    given by hand to pages such as "Lidl Bulgaria" that nothing else links to the other pages.
 
     Merging too much only makes the split a bit less even. Merging too little leaks a
     brand into the test set, so any single piece of evidence is enough.
     """
     by_evidence = defaultdict(list)
     for page in pages:
-        by_evidence["name", " ".join(page.name.casefold().split())].append(page.page_id)
+        for name in {_normal(page.name), _normal(page.brand or page.name)}:
+            by_evidence["name", name].append(page.page_id)
         for value in page.sites:
             by_evidence["site", value].append(page.page_id)
         for value in page.image_hashes:
@@ -46,6 +58,35 @@ def merge_pages(pages: list[PageEvidence]) -> list[list[str]]:
         for other in others:
             brands.union(first, other)
     return brands.groups()
+
+
+def _normal(name: str) -> str:
+    return " ".join(name.casefold().split())
+
+
+def same_pictures(hashes: list[str]) -> list[tuple[int, int]]:
+    """Index pairs of difference hashes that belong to the same picture."""
+    if not hashes:
+        return []
+    words = np.array([list(bytes.fromhex(h)) for h in hashes], np.uint8).view(np.uint64)
+    detailed = np.bitwise_count(words).sum(axis=1) >= MIN_HASH_BITS
+    pairs = []
+    for i in np.flatnonzero(detailed):
+        distance = np.bitwise_count(words[i + 1 :] ^ words[i]).sum(axis=1)
+        close = np.flatnonzero((distance <= MAX_HASH_DISTANCE) & detailed[i + 1 :])
+        pairs += [(int(i), int(i + 1 + j)) for j in close]
+    return pairs
+
+
+def load_brand_pages(path: Path) -> dict[str, str]:
+    """Page id to brand name, from a file that lists the pages of each brand."""
+    brands: dict[str, dict[str, str]] = json.loads(path.read_text("utf-8"))
+    return {page_id: brand for brand, pages in brands.items() for page_id in pages}
+
+
+def _page_order(page_id: str) -> tuple[bool, int, str]:
+    """Meta page ids by number, then the few brands known only by their Foreplay id."""
+    return (False, int(page_id), "") if page_id.isdigit() else (True, 0, page_id)
 
 
 def hash_split(brand_id: str) -> str:
@@ -68,26 +109,40 @@ def choose_split(brand_id: str, earlier: set[str]) -> str:
     return hash_split(brand_id)
 
 
-def assign_splits(conn: psycopg.Connection) -> None:
+def assign_splits(conn: psycopg.Connection, brand_pages: dict[str, str] | None = None) -> None:
+    brand_pages = brand_pages or {}
     images: dict[str, set[str]] = defaultdict(set)
     sites: dict[str, set[str]] = defaultdict(set)
-    for page_id, link, sha256 in conn.execute("SELECT page_id, link_url, image_sha256 FROM ads"):
+    pictures: dict[tuple[str, str], None] = {}
+    for page_id, link, sha256, dhash in conn.execute(
+        "SELECT page_id, link_url, image_sha256, image_dhash FROM ads ORDER BY ad_id"
+    ):
         if (domain := site(link)) is not None:
             sites[page_id].add(domain)
         if sha256 is not None:
             images[page_id].add(sha256)
+        if dhash is not None:
+            pictures[page_id, dhash] = None
+    owners = list(pictures)
+    for a, b in same_pictures([dhash for _, dhash in owners]):
+        key = f"{owners[a][1]}~{owners[b][1]}"
+        images[owners[a][0]].add(key)
+        images[owners[b][0]].add(key)
     names = conn.execute("SELECT page_id, page_name FROM advertisers ORDER BY page_id").fetchall()
     earlier: dict[str, str] = dict(
         conn.execute("SELECT page_id, split FROM advertisers JOIN brands USING (brand_id)")
     )
     brands = merge_pages(
-        [PageEvidence(p, name, frozenset(sites[p]), frozenset(images[p])) for p, name in names]
+        [
+            PageEvidence(p, name, frozenset(sites[p]), frozenset(images[p]), brand_pages.get(p))
+            for p, name in names
+        ]
     )
     with conn.transaction(), conn.cursor() as cur:
         cur.execute("UPDATE advertisers SET brand_id = NULL")
         cur.execute("DELETE FROM brands")
         for pages in brands:
-            brand_id = min(pages, key=int)
+            brand_id = min(pages, key=_page_order)
             split = choose_split(brand_id, {earlier[p] for p in pages if p in earlier})
             cur.execute("INSERT INTO brands VALUES (%s, %s)", (brand_id, split))
             cur.execute(
