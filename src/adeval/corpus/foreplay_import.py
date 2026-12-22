@@ -1,7 +1,8 @@
 """Load the two Foreplay pulls into Postgres. Running it twice gives the same database.
 
 december  written by `adeval pull-foreplay`: ads.jsonl and images/
-november  the earlier research: data/brands/<slug>/ and media/
+november  the earlier research: data/brands/<slug>/ and media/. Twelve brands also have a
+          Spyder snapshot, which lists every ad that was running that day.
 """
 
 import json
@@ -19,6 +20,7 @@ from adeval.corpus.importer import ImportReport
 from adeval.corpus.quality import Issue
 from adeval.corpus.records import ForeplayAd, read_jsonl
 
+Contributor = Literal["author", "cofounder"]
 Curation = Literal["kept", "duplicate", "rejected"]
 CURATION: dict[str, Curation] = {"dup": "duplicate", "reject": "rejected"}
 
@@ -35,7 +37,7 @@ class Entry:
     pulled_at: str
     slices: list[str]
     image: Path | None
-    contributor: Literal["author", "cofounder"] = "author"
+    contributor: Contributor = "author"
     curation: Curation | None = None
 
 
@@ -58,23 +60,49 @@ def read_november(folder: Path) -> Iterator[Entry]:
     images = {path.stem: path for path in (folder / "media").iterdir() if path.is_file()}
     for brand_file in sorted(folder.glob("data/brands/*/brand.json")):
         brand = json.loads(brand_file.read_text("utf-8"))
+        contributor: Contributor = "author" if brand["owner"] == "kaloyan" else "cofounder"
+        page_id = page_key(brand.get("pageId"), brand["foreplayId"])
+        seen = set()
         for name in ("ads.jsonl", "excluded.jsonl"):
             path = brand_file.with_name(name)
             if not path.exists():
                 continue
             for number, ad in read_jsonl(path):
+                seen.add(ad["ad_id"])
                 status = (ad.get("_excluded") or {}).get("status")
                 yield Entry(
                     record=f"{brand['slug']}/{name} line {number}",
                     ad=ad,
-                    page_id=page_key(brand.get("pageId"), brand["foreplayId"]),
+                    page_id=page_id,
                     brand=brand["name"],
                     category=brand["industry"],
                     pulled_at=ad["_pull"]["at"],
                     slices=ad.get("_seen") or [ad["_pull"]["step"]],
                     image=images.get(ad["id"]),
-                    contributor="author" if brand["owner"] == "kaloyan" else "cofounder",
+                    contributor=contributor,
                     curation=CURATION[status] if status else "kept",
+                )
+        for path in sorted(brand_file.parent.glob("spyder/*.jsonl")):
+            for number, ad in read_jsonl(path):
+                # The snapshot also lists videos and catalogue ads, which have no saved image.
+                if ad.get("format") != "image" or ad["ad_id"] in seen:
+                    continue
+                seen.add(ad["ad_id"])
+                yield Entry(
+                    record=f"{brand['slug']}/spyder/{path.name} line {number}",
+                    ad=ad
+                    | {
+                        "display_format": ad["format"],
+                        "live": True,
+                        "running_duration": {"days": ad["days"]},
+                    },
+                    page_id=page_id,
+                    brand=brand["name"],
+                    category=brand["industry"],
+                    pulled_at=path.stem,
+                    slices=["spyder"],
+                    image=images.get(ad["id"]),
+                    contributor=contributor,
                 )
 
 
@@ -109,7 +137,7 @@ def import_foreplay(
             issues.append(Issue(source, entry.record, "invalid_field", "error", fields))
             continue
         start = datetime.fromtimestamp(ad.started_running / 1000, UTC).date()
-        pulled = datetime.fromisoformat(entry.pulled_at).astimezone(UTC).date()
+        pulled = datetime.fromisoformat(entry.pulled_at).date()
         end = last_seen(ad, start, pulled)
         problem = None
         if entry.image is None:

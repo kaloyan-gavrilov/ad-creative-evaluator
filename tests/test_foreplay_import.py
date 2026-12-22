@@ -112,6 +112,28 @@ def test_november_marks_contributor_and_rejected_ads(
     ]
 
 
+def test_november_adds_new_spyder_images(
+    conn: psycopg.Connection, november: Path, tmp_path: Path
+) -> None:
+    base = {k: v for k, v in ad("40").items() if k not in ("live", "running_duration")}
+    snapshot = [
+        base | {"format": "image", "days": 5},
+        base | {"id": "fp70", "ad_id": "70", "format": "image", "days": 5},
+        base | {"id": "fp71", "ad_id": "71", "format": "video", "days": 5},
+    ]
+    write_lines(november / "data/brands/mine/spyder/2026-01-20.jsonl", snapshot)
+    (november / "media" / "fp70.png").touch()
+    assert import_foreplay(conn, "november", november, tmp_path / "images").issues == []
+    rows = conn.execute(
+        """SELECT ad_id, is_active, last_seen_date::text, pull_slices, curation FROM ads
+           WHERE ad_id IN ('40', '70', '71') ORDER BY ad_id"""
+    ).fetchall()
+    assert rows == [
+        ("40", False, "2026-01-06", ["live_longest"], "kept"),
+        ("70", True, "2026-01-20", ["spyder"], None),
+    ]
+
+
 def test_second_import_changes_nothing(
     conn: psycopg.Connection, december: Path, tmp_path: Path
 ) -> None:

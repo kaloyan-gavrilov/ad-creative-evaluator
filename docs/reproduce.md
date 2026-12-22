@@ -59,10 +59,10 @@ Expected numbers with all three sources:
 
 | Step | Result |
 |---|---|
-| import-foreplay | november 15,171 ads from 148 pages, december 5,795 ads from 88 pages |
+| import-foreplay | november 18,199 ads from 148 pages, december 5,795 ads from 88 pages |
 | scan-images | 2 problems: two November files are not readable images |
-| split | train 2,434 brands / 17,639 designed statics, val 461 / 2,871, test 491 / 2,984, fingerprint `25e778eb5be5ea69` |
-| group | baseline 4,071 campaigns with 2+ ads, v1 3,921 |
+| split | train 2,434 brands / 20,335 designed statics, val 461 / 2,871, test 491 / 3,316, fingerprint `25e778eb5be5ea69` |
+| group | baseline 4,253 campaigns with 2+ ads, v1 4,023 |
 
 ## Measure the campaign grouping
 
