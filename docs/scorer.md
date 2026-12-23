@@ -40,6 +40,29 @@ longest-running different picture of its campaign.
   person can be measured with the same code.
 - **The co-founder's ads are left out** unless `--include-cofounder` is given.
 
+## Results on the full data, 22 December 2026
+
+All sources loaded (split `25e778eb5be5ea69`), without the co-founder's ads, embeddings at 1,024
+patches. Validation brands only, the test brands were not touched. No person has confirmed the
+labels of the damaged pairs yet, so these numbers are provisional.
+
+| Trained on | Pairs | Damaged pairs (1,563, 104 brands) | Verdicts (56) | Longevity (34, 6 brands) |
+|---|---|---|---|---|
+| `degraded`, 3,000 ads | 7,504 | 0.99 [0.99, 1.00] | 0.66 [0.53, 0.78] | 0.38 [0.24, 0.60] |
+| `verdict` | 264 | 0.76 [0.72, 0.79] | 0.82 [0.72, 0.91] | 0.50 [0.33, 0.67] |
+| `longevity` | 134 | 0.38 [0.35, 0.41] | 0.55 [0.41, 0.69] | 0.44 [0.22, 0.65] |
+
+- **Learning damage does not carry over to real ads, as far as this data shows.** On the verdicts
+  the `degraded` scorer leads the noise floor by 0.05 [-0.10, 0.21]. With 929 training pairs instead
+  of 7,504 it had 0.70, so more damaged ads brought no gain there. It does generalise to unseen
+  kinds of damage: 0.89 [0.86, 0.91] against 0.48 for the floor.
+- **The author's verdicts can be learned.** The `verdict` scorer leads the floor by 0.23
+  [0.09, 0.39] with 264 training pairs. It rests on 56 test pairs and the taste of one person.
+- **Longevity gives no signal so far.** Six validation brands are too few to settle it. The
+  co-founder's ads hold 210 of the 344 training pairs.
+- **The `degraded` scorer still reacts to harmless edits.** The gap is small, 0.12 of the gap after
+  real damage, but the preference is clear for some kinds, for example 0.87 for clutter.
+
 ## First trial, not a result for the thesis
 
 234 real ads as thumbnails of 420 px, 584 training pairs, measured on 141 pairs of 20 validation
