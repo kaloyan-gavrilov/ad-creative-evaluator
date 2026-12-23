@@ -34,7 +34,8 @@ QUESTIONS = 300
 BLOCK = ("tr", "va", "tr", "te", "tr", "tr", "va", "tr", "te", "tr", "va", "tr", "te", "tr")
 SPLITS = {"tr": "train", "va": "val", "te": "test"}
 PAGE_IMAGE_SIZE = 560
-# Two ads of one template that differ in a photo or a quote are above this cosine.
+# Near copies, such as one ad with another quote. Real design variants reach 0.948, so a few copies
+# in another size (0.947) stay in.
 MAX_SIMILARITY = 0.95
 # Meta's grey "no image" picture, saved for this ad instead of the real one.
 PLACEHOLDER_AD = "1676879000795562"
