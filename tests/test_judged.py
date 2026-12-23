@@ -1,14 +1,19 @@
 import json
+import random
 from collections import Counter
 from pathlib import Path
 
+import numpy as np
 import psycopg
 import pytest
 from PIL import Image
 
 from adeval.scorer.judged import (
+    PLACEHOLDER_AD,
     Question,
     RealAd,
+    Vectors,
+    _Pool,
     build_page,
     draw_questions,
     fingerprint,
@@ -16,8 +21,10 @@ from adeval.scorer.judged import (
     load_answers,
     load_questions,
     load_real_ads,
+    load_vectors,
     save_questions,
     self_agreement,
+    without_placeholders,
 )
 
 
@@ -39,10 +46,35 @@ def ads(tmp_path: Path) -> list[RealAd]:
     return found
 
 
+def different(ads: list[RealAd]) -> Vectors:
+    rng = np.random.default_rng(0)
+    vectors = rng.normal(size=(len(ads), 64))
+    vectors /= np.linalg.norm(vectors, axis=1, keepdims=True)
+    by_name = sorted(ad.sha256 for ad in ads)
+    return dict(zip(by_name, vectors, strict=True))
+
+
+def test_placeholders_and_near_copies_are_left_out(tmp_path: Path) -> None:
+    Image.new("RGB", (30, 30)).save(tmp_path / "ad.jpg")
+    ads = [
+        RealAd(name, name, None, "brand", "train", "meta", "food", "ad.jpg")
+        for name in (PLACEHOLDER_AD, "copy", "a", "b", "c", "d")
+    ]
+    x, y, z = np.eye(3)
+    vectors = {PLACEHOLDER_AD: x, "copy": x, "a": y, "b": y, "c": z, "d": z}
+    left = without_placeholders(ads, vectors)
+    assert [ad.ad_id for ad in left] == ["a", "b", "c", "d"]
+    pool = _Pool(left, vectors, tmp_path, random.Random(0))
+    for _ in range(2):
+        drawn = pool.draw("train", "meta", "same_brand")
+        assert drawn is not None
+        assert vectors[drawn[0].sha256] @ vectors[drawn[1].sha256] == 0
+
+
 def test_every_prefix_is_balanced_and_no_picture_is_used_twice(
     ads: list[RealAd], tmp_path: Path
 ) -> None:
-    questions = draw_questions(ads, tmp_path)
+    questions = draw_questions(ads, different(ads), tmp_path)
     by_id = {ad.ad_id: ad for ad in ads}
     assert len(questions) == 300
     new = [q for q in questions if q.repeats is None]
@@ -62,7 +94,7 @@ def test_every_prefix_is_balanced_and_no_picture_is_used_twice(
 
 
 def test_repeats_swap_the_sides_and_come_much_later(ads: list[RealAd], tmp_path: Path) -> None:
-    questions = draw_questions(ads, tmp_path)
+    questions = draw_questions(ads, different(ads), tmp_path)
     repeats = [(at, q) for at, q in enumerate(questions) if q.repeats is not None]
     assert len(repeats) == 20
     for at, q in repeats:
@@ -74,16 +106,16 @@ def test_repeats_swap_the_sides_and_come_much_later(ads: list[RealAd], tmp_path:
 
 
 def test_the_draw_is_fixed_and_running_out_is_an_error(ads: list[RealAd], tmp_path: Path) -> None:
-    first = draw_questions(ads, tmp_path, 30)
-    assert first == draw_questions(ads[::-1], tmp_path, 30)
+    first = draw_questions(ads, different(ads), tmp_path, 30)
+    assert first == draw_questions(ads[::-1], different(ads), tmp_path, 30)
     with pytest.raises(ValueError, match="no pair left"):
-        draw_questions(ads[:8], tmp_path)
+        draw_questions(ads[:8], different(ads), tmp_path)
 
 
 def test_page_hides_ids_and_answers_must_match_the_sample(
     ads: list[RealAd], tmp_path: Path
 ) -> None:
-    questions = draw_questions(ads, tmp_path, 30)
+    questions = draw_questions(ads, different(ads), tmp_path, 30)
     page = build_page(questions, ads, tmp_path)
     assert "__DATA__" not in page and "foreplay" not in page and "repeats" not in page
     save_questions(questions, tmp_path / "q.json")
@@ -126,6 +158,11 @@ def test_loading_and_judged_pairs(conn: psycopg.Connection) -> None:
     conn.execute("INSERT INTO human_verdicts VALUES ('14', 'author', 'good')")
     found = load_real_ads(conn)
     assert {ad.ad_id for ad in found} == {"10", "11", "13"}
+    with pytest.raises(ValueError, match="0 embeddings for 3 ads"):
+        load_vectors(conn, found)
+    for ad in found:
+        conn.execute("INSERT INTO image_embeddings VALUES (%s, 'm', '[0.6, 0.8]')", (ad.ad_id,))
+    assert load_vectors(conn, found)["sha10"].tolist() == [0.6, 0.8]
     assert {(ad.source, ad.category) for ad in found} == {("foreplay", "food")}
 
     questions = [

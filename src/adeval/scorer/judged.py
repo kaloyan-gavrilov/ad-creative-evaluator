@@ -14,12 +14,14 @@ import hashlib
 import json
 import random
 from collections import defaultdict
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from io import BytesIO
 from pathlib import Path
 
+import numpy as np
 import psycopg
+from numpy.typing import NDArray
 
 from adeval.embeddings import open_rgb
 from adeval.scorer.pairs import Pair, is_animated
@@ -32,6 +34,12 @@ QUESTIONS = 300
 BLOCK = ("tr", "va", "tr", "te", "tr", "tr", "va", "tr", "te", "tr", "va", "tr", "te", "tr")
 SPLITS = {"tr": "train", "va": "val", "te": "test"}
 PAGE_IMAGE_SIZE = 560
+# Two ads of one template that differ in a photo or a quote are above this cosine.
+MAX_SIMILARITY = 0.95
+# Meta's grey "no image" picture, saved for this ad instead of the real one.
+PLACEHOLDER_AD = "1676879000795562"
+
+Vectors = Mapping[str, NDArray[np.float64]]
 
 
 @dataclass(frozen=True)
@@ -74,14 +82,39 @@ def load_real_ads(conn: psycopg.Connection) -> list[RealAd]:
     return [RealAd(*row) for row in rows]
 
 
-def _same_picture(a: RealAd, b: RealAd) -> bool:
-    return bool(a.dhash and b.dhash and same_pictures([a.dhash, b.dhash]))
+def load_vectors(conn: psycopg.Connection, ads: Iterable[RealAd]) -> Vectors:
+    """Embedding of every ad, by picture. Every ad must have exactly one."""
+    pictures = {ad.ad_id: ad.sha256 for ad in ads}
+    rows = conn.execute(
+        "SELECT ad_id, embedding::text FROM image_embeddings WHERE ad_id = ANY(%s)",
+        (list(pictures),),
+    ).fetchall()
+    if len(rows) != len(pictures):
+        raise ValueError(f"{len(rows)} embeddings for {len(pictures)} ads")
+    return {pictures[ad_id]: np.array(json.loads(text), np.float64) for ad_id, text in rows}
+
+
+def without_placeholders(ads: Sequence[RealAd], vectors: Vectors) -> list[RealAd]:
+    """Leave out every copy of the "no image" picture, whatever its size."""
+    known = next((vectors[ad.sha256] for ad in ads if ad.ad_id == PLACEHOLDER_AD), None)
+    if known is None:
+        return list(ads)
+    return [ad for ad in ads if vectors[ad.sha256] @ known < MAX_SIMILARITY]
+
+
+def _too_similar(a: RealAd, b: RealAd, vectors: Vectors) -> bool:
+    if a.dhash and b.dhash and same_pictures([a.dhash, b.dhash]):
+        return True
+    return bool(vectors[a.sha256] @ vectors[b.sha256] >= MAX_SIMILARITY)
 
 
 class _Pool:
     """Hands out unused ads, brands that were used least first."""
 
-    def __init__(self, ads: Iterable[RealAd], image_dir: Path, rng: random.Random) -> None:
+    def __init__(
+        self, ads: Iterable[RealAd], vectors: Vectors, image_dir: Path, rng: random.Random
+    ) -> None:
+        self._vectors = vectors
         self._image_dir = image_dir
         self._rng = rng
         self._uses: dict[str, int] = defaultdict(int)
@@ -95,7 +128,9 @@ class _Pool:
     def _partner(self, first: RealAd, kind: str) -> RealAd | None:
         brands = self._brands[first.split, first.source]
         if kind == "same_brand":
-            choices = [ad for ad in brands[first.brand_id] if not _same_picture(ad, first)]
+            choices = [
+                ad for ad in brands[first.brand_id] if not _too_similar(ad, first, self._vectors)
+            ]
         else:
             choices = [
                 ad
@@ -129,10 +164,10 @@ class _Pool:
 
 
 def draw_questions(
-    ads: Iterable[RealAd], image_dir: Path, count: int = QUESTIONS
+    ads: Iterable[RealAd], vectors: Vectors, image_dir: Path, count: int = QUESTIONS
 ) -> list[Question]:
     rng = random.Random(SEED)
-    pool = _Pool(ads, image_dir, rng)
+    pool = _Pool(ads, vectors, image_dir, rng)
     questions: list[Question] = []
     drawn = dict.fromkeys(("train", "val", "test"), 0)
     while len(questions) < count:

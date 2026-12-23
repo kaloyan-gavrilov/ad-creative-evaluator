@@ -38,8 +38,10 @@ from adeval.scorer.judged import (
     judged_pairs,
     load_questions,
     load_real_ads,
+    load_vectors,
     save_questions,
     self_agreement,
+    without_placeholders,
 )
 from adeval.scorer.judged import draw_questions as draw_real_questions
 from adeval.scorer.judged import load_answers as load_judged_answers
@@ -273,8 +275,11 @@ def main() -> None:
             ):
                 print(*group, count)
         elif args.command == "judge-ads":
-            real_ads = load_real_ads(conn)
-            questions = draw_real_questions(real_ads, args.image_dir)
+            found = load_real_ads(conn)
+            vectors = load_vectors(conn, found)
+            real_ads = without_placeholders(found, vectors)
+            print(f"{len(real_ads)} ads, {len(found) - len(real_ads)} placeholders left out")
+            questions = draw_real_questions(real_ads, vectors, args.image_dir)
             save_questions(questions, args.questions)
             args.page.write_text(build_page(questions, real_ads, args.image_dir), "utf-8")
             for mix, count in sorted(
