@@ -137,6 +137,15 @@ uv run adeval train-scorer data/scorer-pairs data/embeddings.npz data/pair-embed
 Training takes seconds to minutes and needs no GPU. Each run adds a row to
 `experiments/runs.jsonl`. How the numbers are measured is described in [scorer.md](scorer.md).
 
+To train on judged pairs of real ads, build the page, answer it in a browser, and pass the
+questions and the downloaded answers to `collect-pairs`:
+
+```sh
+uv run adeval judge-ads "$RAW/images" data/judged-questions.json data/judge-ads.html
+uv run adeval collect-pairs "$RAW/images" data/scorer-pairs --degraded data/pairs \
+    --judged data/judged-questions.json data/judged-ad-answers.json
+```
+
 The co-founder's ads are left out unless `--include-cofounder` is given, for `degrade` and for
 `train-scorer`.
 

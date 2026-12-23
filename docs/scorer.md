@@ -19,12 +19,21 @@ the three scores of the final system.
 | `degraded` | placebo | damaged version of the same ad | The scorer sees damage to layout and legibility |
 | `control` | original | placebo, equally good | The scorer does **not** react to a harmless edit |
 | `verdict` | real ad the author marked as worth imitating | real ad marked as not | Agreement with one person on real ads |
+| `judged` | real ad the author chose, blind | the other one, same brand or same category | As `verdict`, but also between ads of one brand |
 | `longevity` | ad that ran at least twice as long and 14 days longer | stopped ad of the same campaign | A weak signal of what sells |
 
 Sources are never mixed in one number. A stopped ad is not proof of a bad ad: the offer, the
 season or the budget may have ended. A running ad counts with the days seen so far, which is a
 lower bound, so its pair stays valid. Every stopped picture is compared once, with the
 longest-running different picture of its campaign.
+
+## Judging real ads
+
+`adeval judge-ads` draws 300 questions. Half of the new pairs show two ads of one brand, because
+that is the choice the scorer will make for Gavri. The rest show two brands of one category. Every
+block of 15 questions has the same mix of splits, so the person can stop at any point. One
+question per block repeats an earlier pair with the sides swapped. How often the person agrees
+with themselves is the most a scorer could reach. Pairs answered "Can't say" are left out.
 
 ## Rules
 

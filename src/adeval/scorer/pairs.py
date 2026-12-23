@@ -14,12 +14,13 @@ longevity  two ads of one campaign, the one that ran much longer counts as bette
            ad is not proof of a bad ad: the offer or the budget may have ended.
 verdict    a real ad the author marked as worth imitating against one marked as not. The only
            source where a person judged real ads, but the two show different brands and offers.
+judged     the author's choice between two real ads, half of them of one brand (judged.py)
 """
 
 import hashlib
 import json
 from collections import defaultdict
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Literal
@@ -34,7 +35,7 @@ from adeval.degrade.trace_check import noise_features
 from adeval.embeddings import file_hash
 from adeval.splits import same_pictures, split_fingerprint
 
-PairSource = Literal["degraded", "control", "longevity", "verdict"]
+PairSource = Literal["degraded", "control", "longevity", "verdict", "judged"]
 Matrix = NDArray[np.float64]
 
 # The longer ad must have run at least this many times as long, and this many days longer.
@@ -233,13 +234,16 @@ def is_animated(path: Path) -> bool:
 
 
 def collect_pairs(
-    conn: psycopg.Connection, image_dir: Path, degraded: Path | None = None
+    conn: psycopg.Connection,
+    image_dir: Path,
+    degraded: Path | None = None,
+    judged: Sequence[Pair] = (),
 ) -> PairSet:
     """`image_dir` holds the real ads, `degraded` is the output folder of `adeval degrade`.
 
     Animated ads are left out: the embedding shows only their first frame.
     """
-    pairs = longevity_pairs(conn) + verdict_pairs(conn)
+    pairs = longevity_pairs(conn) + verdict_pairs(conn) + list(judged)
     used = {sha256 for pair in pairs for sha256 in (pair.better, pair.worse)}
     files = {
         sha256: image_dir / name

@@ -33,7 +33,17 @@ from adeval.pair_sample import (
 )
 from adeval.runs import RUNS_FILE, log_run
 from adeval.scorer.experiment import as_metrics, compare, leads
-from adeval.scorer.pairs import MIN_EXTRA_DAYS, MIN_RUN_RATIO, PairSet, collect_pairs
+from adeval.scorer.judged import (
+    build_page,
+    judged_pairs,
+    load_questions,
+    load_real_ads,
+    save_questions,
+    self_agreement,
+)
+from adeval.scorer.judged import draw_questions as draw_real_questions
+from adeval.scorer.judged import load_answers as load_judged_answers
+from adeval.scorer.pairs import MIN_EXTRA_DAYS, MIN_RUN_RATIO, Pair, PairSet, collect_pairs
 from adeval.splits import assign_splits, load_brand_pages, split_fingerprint
 
 
@@ -128,11 +138,18 @@ def main() -> None:
     collect.add_argument("image_dir", type=Path, help="image folder of the Meta corpus")
     collect.add_argument("output", type=Path)
     collect.add_argument("--degraded", type=Path, help="output folder of degrade")
+    collect.add_argument(
+        "--judged", type=Path, nargs=2, metavar=("QUESTIONS", "ANSWERS"), help="see judge-ads"
+    )
+    real = commands.add_parser("judge-ads", help="build the page for judging pairs of real ads")
+    real.add_argument("image_dir", type=Path, help="image folder of the Meta corpus")
+    real.add_argument("questions", type=Path, help="JSON file to write, needed for the answers")
+    real.add_argument("page", type=Path, help="HTML file to write")
     learn = commands.add_parser("train-scorer", help="train and measure, no database needed")
     learn.add_argument("pairs", type=Path, help="output folder of collect-pairs")
     learn.add_argument("embeddings", type=Path, nargs="+", help="files made by embed-images")
     learn.add_argument(
-        "--train-on", choices=["degraded", "longevity", "verdict"], default="degraded"
+        "--train-on", choices=["degraded", "longevity", "verdict", "judged"], default="degraded"
     )
     learn.add_argument(
         "--split", choices=["val", "test"], default="val", help="test only for final numbers"
@@ -242,12 +259,28 @@ def main() -> None:
                 split_fingerprint(conn),
             )
         elif args.command == "collect-pairs":
-            data = collect_pairs(conn, args.image_dir, args.degraded)
+            chosen: list[Pair] = []
+            if args.judged:
+                questions = load_questions(args.judged[0])
+                choices = load_judged_answers(args.judged[1], questions)
+                agreed, repeated = self_agreement(questions, choices)
+                print(f"same choice in {agreed} of {repeated} repeated pairs")
+                chosen = judged_pairs(conn, questions, choices)
+            data = collect_pairs(conn, args.image_dir, args.degraded, chosen)
             data.save(args.output)
             for group, count in sorted(
                 Counter((p.source, p.split, p.contributor) for p in data.pairs).items()
             ):
                 print(*group, count)
+        elif args.command == "judge-ads":
+            real_ads = load_real_ads(conn)
+            questions = draw_real_questions(real_ads, args.image_dir)
+            save_questions(questions, args.questions)
+            args.page.write_text(build_page(questions, real_ads, args.image_dir), "utf-8")
+            for mix, count in sorted(
+                Counter((q.split, q.kind, q.repeats is not None) for q in questions).items()
+            ):
+                print(*mix[:2], "repeat" if mix[2] else "new", count)
         elif args.command == "judge-page":
             args.output.write_text(build_judge_page(args.folder), "utf-8")
         elif args.command == "score-judge":
